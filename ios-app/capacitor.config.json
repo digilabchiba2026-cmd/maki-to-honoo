@@ -1,0 +1,15 @@
+{
+  "appId": "com.digilabchiba.makitohonoo",
+  "appName": "薪と炎",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#000000",
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#ff8a3c"
+    }
+  }
+}

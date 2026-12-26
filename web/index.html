@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>薪と炎と愚痴の夜</title>
+<meta name="claude:search" content="夜のキャンプ場で焚き火を楽しむスマホ向けのアプリ。流体計算で揺れる炎を眺め、薪を自分で組み、組み方で変わる燃え方を楽しみ、薪をくべ、薪を割り、書いた愚痴を木札にして燃やせる。愚痴コンボでマシュマロを焼き、よかったことは星になる。森・湖畔・雪原の3つの場所、道具の売り場、通知の設定画面、寝落ち用のおやすみモードがある。横画面でも使える。焚き火シミュレーター、campfire、癒し。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120f12;--ink:#f6e9dc;--dim:#c9b3a3;--panel:rgba(38,27,26,.86);--line:rgba(246,233,220,.16);--fire:#ff8a3c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden}
+button,textarea{font:inherit;color:inherit}
+button{min-height:48px;border:1px solid var(--line);border-radius:14px;background:rgba(246,233,220,.07);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:relative;height:100%;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ui{transition:opacity .8s}
+.quiet .ui{opacity:0;pointer-events:none}
+header{position:absolute;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) 14px calc(16px + env(safe-area-inset-left,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+h1{font:600 min(20px,4.9vw)/1.2 "Klee One","Hiragino Maru Gothic ProN",serif;margin:8px 0 0;white-space:nowrap}
+#state{margin:4px 0 0;color:var(--dim);font-size:14px}
+#side{display:grid;gap:8px;justify-items:end}
+.icons{display:flex;gap:6px;pointer-events:auto}.icons button{width:46px;min-height:46px;padding:0;display:grid;place-items:center;background:var(--panel)}
+.icons svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#snd .off{stroke:var(--fire)}#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
+#c{touch-action:none}
+#pop{position:absolute;top:calc(86px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));max-width:calc(100% - 190px);padding:10px 16px;border-radius:14px;background:var(--panel);font-size:14px;opacity:0;transition:opacity .5s;pointer-events:none}
+#pop.on{opacity:1}#pop b{display:block;font-size:20px;white-space:nowrap;line-height:1.3;color:#ffc58a}
+#wipe{min-height:44px;border:0;background:none;padding:0 6px;color:var(--dim);font-size:14px;text-decoration:underline}
+.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#eat{background:var(--fire);color:#2a0f04;font-weight:700;border:0}
+#mm{pointer-events:auto;padding:0 16px;background:var(--ink);color:#2a1712;font-weight:700}
+</style>
+<div id="app">
+<canvas id="c" role="img" aria-label="夜の森で燃える焚き火"></canvas>
+<header class="ui"><div><h1>薪と炎と愚痴の夜</h1><p id="state" aria-live="polite">よく燃えています</p></div>
+<div id="side"><div class="icons">
+<button id="snd" aria-pressed="false" aria-label="音の設定"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<button id="b-shop" aria-label="キャンプ場と道具"><svg viewBox="0 0 24 24"><path d="M12 5 3 19.500h18zM12 5l-1.200-2M12 5l1.200-2M12 11.500 8.500 19.500h7z"/></svg></button>
+<button id="b-bell" aria-label="お知らせの設定"><svg viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/></svg></button></div><button id="mm" hidden></button></div></header>
+<div id="pop" role="status"></div>
+<style>
+#dock{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(18px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto}
+.panel{min-height:124px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding-bottom:12px}
+#ctip{background:var(--panel);border-radius:14px;padding:8px}
+#note{background:var(--panel);border-radius:14px;padding-left:8px}
+.panel p{margin:0;text-align:center;color:var(--dim);font-size:14px;text-shadow:0 1px 6px #000}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.row button{background:var(--panel);padding:8px 0;line-height:1.25;font-size:15px}
+.row small{display:block;font-size:13px;color:var(--dim)}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#words,#gwords{resize:none;height:76px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:10px 14px;font-size:16px}
+#words::placeholder,#gwords::placeholder{color:var(--dim)}
+#burn,#gburn,#swing{padding:0 18px;background:var(--fire);color:#2a0f04;font-weight:700;border:0}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border-radius:18px;padding:4px}
+nav button{border:0;background:none}
+nav [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
+</style>
+<div id="dock" class="ui">
+<section class="panel" id="p-watch"><p id="wtip">火は消えません。しばらくすると文字も消えます。</p>
+<div class="two"><button id="rebuild">薪を組み直す</button><button id="b-sleep">おやすみモード</button></div></section>
+<section class="panel" id="p-build" hidden><p id="btip" aria-live="polite"></p>
+<div id="meters"><span>火つき<i><b id="m-light"></b></i></span><span>炎の高さ<i><b id="m-tall"></b></i></span><span>長もち<i><b id="m-last"></b></i></span></div>
+<div class="row four" id="tray"></div>
+<div class="row three" id="plans" hidden></div>
+<div class="row four"><button id="turn">向き</button><button id="takeout">はずす</button><button id="auto">おまかせ</button><button id="ignite">火をつける</button></div></section>
+<section class="panel" id="p-feed" hidden><p id="tip">火が弱まったら、薪をくべてください。</p>
+<div class="row" id="woods"></div></section>
+<section class="panel" id="p-chop" hidden><p id="ctip" aria-live="polite">刃がひび割れの真上に来たら、振り下ろします。</p>
+<button id="swing">振り下ろす</button></section>
+<section class="panel" id="p-burn" hidden><p id="note">文は残さず、種類と回数だけ端末に記録<button id="wipe">消す</button></p>
+<form id="say" class="say"><textarea id="words" maxlength="60" autocomplete="off" aria-label="燃やしたい言葉" placeholder="愚痴を書いて、火にくべる"></textarea><button id="burn">燃やす</button></form></section>
+<section class="panel" id="p-roast" hidden><p id="rtip" aria-live="polite">指で動かして、火のそばへ。</p>
+<div class="row three"><button id="flip">裏返す</button><button id="eat">食べる</button><button id="back">しまう</button></div></section>
+<section class="panel" id="p-good" hidden><p>今日よかったことを1つ、火にくべませんか。<br>言葉は残さず、夜空に星が1つ増えます。</p>
+<form id="gsay" class="say"><textarea id="gwords" maxlength="60" autocomplete="off" aria-label="今日よかったこと" placeholder="小さなことで大丈夫です"></textarea><button id="gburn">くべる</button></form>
+<button id="skip">今日はやめておく</button></section>
+<nav aria-label="モード"><button data-m="watch" aria-pressed="true">眺める</button><button data-m="feed" aria-pressed="false">くべる</button><button data-m="chop" aria-pressed="false">割る</button><button data-m="burn" aria-pressed="false">燃やす</button></nav>
+</div>
+<style>
+.sheet{position:absolute;inset:0;background:rgba(8,6,8,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet>div{width:100%;max-width:560px;max-height:88%;overflow-y:auto;background:#211a1a;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0;font:600 22px/1.3 "Klee One",serif}.sheet h3{margin:22px 0 10px;font-size:16px}
+.sheet p{margin:6px 0 0;font-size:14px;color:var(--dim)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top button{padding:0 18px}
+#locs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#locs button,.gear button{padding:0;overflow:hidden}
+#locs button{display:block;text-align:left}#locs canvas{display:block;width:100%;aspect-ratio:1/1.05}
+#locs span{display:block;padding:8px 10px 10px;line-height:1.35}#locs small,.gear small{display:block;font-size:13px;color:var(--dim)}
+#locs [aria-pressed=true]{outline:3px solid var(--fire);outline-offset:-3px}
+.gear canvas{width:76px;height:76px;border-radius:12px;display:block}
+.gear{display:grid;grid-template-columns:76px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.gear button[aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
+.buy{background:var(--fire)!important;color:#2a0f04;font-weight:700;border:0}
+#all{width:100%;margin-top:14px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;border-top:1px solid var(--line)}
+.set input[type=checkbox]{width:26px;height:26px;accent-color:var(--fire);flex:none}
+.set input[type=time]{font:inherit;color:inherit;background:rgba(246,233,220,.08);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+#push{margin-top:14px;border-radius:18px;background:rgba(246,233,220,.92);color:#2a1712;padding:12px 14px;font-size:15px;line-height:1.45}#push b{display:block}
+</style>
+<div class="sheet" id="shop" hidden><div role="dialog" aria-label="キャンプ場と道具"><div class="top"><h2>キャンプ場と道具</h2><button data-close>閉じる</button></div>
+<p>すべて無料で使えます。好きなものを選んでください。</p>
+<h3>キャンプ場</h3><div id="locs"></div><h3>道具</h3><div id="gears"></div><button id="all" class="buy"></button></div></div>
+<style>
+.vol{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line)}.vol span{display:flex;justify-content:space-between}.vol output{color:var(--dim)}
+.vol input{width:100%;height:44px;margin:0;accent-color:var(--fire)}
+#mute{width:100%;margin-top:6px}
+</style>
+<div id="night" hidden><div id="dark"></div><div id="nui"><p id="nleft"></p><div class="two"><button id="nmore">15分のばす</button><button id="nend">起きる</button></div></div></div>
+<div class="sheet" id="sleep" hidden><div role="dialog" aria-label="おやすみモード"><div class="top"><h2>おやすみモード</h2><button data-close>閉じる</button></div>
+<p>炎が少しずつ落ちて、熾火になります。音も小さくなって消えます。大きくはぜる音は出ません。</p>
+<h3>音が消えるまでの時間</h3><div class="seg" id="s-min"><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="45">45分</button><button data-v="60">60分</button></div>
+<h3>そのあと</h3><div class="seg two2" id="s-keep"><button data-v="1">熾火を残す</button><button data-v="0">真っ暗にする</button></div>
+<p>熾火を残すと、画面は朝までついたままです。充電しながらお使いください。</p>
+<h3>画面の向き</h3><div class="seg three3" id="s-rot"><button data-v="0">そのまま</button><button data-v="1">右に回す</button><button data-v="-1">左に回す</button></div>
+<p>横向きに寝て見るとき、焚き火を顔の向きに合わせられます。</p>
+<label class="set" style="margin-top:14px"><span>音も流す</span><input type="checkbox" id="s-snd"></label>
+<button id="s-go" class="buy" style="width:100%;margin-top:8px">おやすみなさい</button></div></div>
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two button{background:var(--panel)}
+.row.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#ignite{background:var(--fire);color:#2a0f04;font-weight:700;border:0;font-size:14px}
+#plans [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}#plans [aria-pressed=true] small{color:#6b4a38}
+#woods{grid-template-columns:repeat(3,minmax(0,1fr))}
+#meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--panel);border-radius:12px;padding:6px 12px 10px;font-size:13px}
+#meters i{display:block;height:6px;border-radius:3px;background:rgba(246,233,220,.16);margin-top:3px;overflow:hidden}#meters b{display:block;height:100%;width:0;background:var(--fire);border-radius:3px;transition:width .4s}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.seg.two2{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.three3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
+#night{position:absolute;inset:0;z-index:6}#dark{position:absolute;inset:0;background:#000;opacity:0}
+#nui{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:min(340px,86%);opacity:0;transition:opacity .8s;pointer-events:none;text-align:center}
+#nui.on{opacity:.75;pointer-events:auto}#nui p{margin:0 0 10px;font-size:14px;color:var(--dim)}
+.wide #dock{left:auto;right:0;width:min(360px,50%);margin:0;padding:0 calc(14px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) 14px}.wide #pop{top:74px;max-width:44%}
+.wide .panel{min-height:0}.wide #woods button{font-size:13px}.wide .sheet>div{max-height:96%}.wide #words,.wide #gwords{height:60px}
+</style>
+<style>#sos a{display:block;text-align:center;border-radius:14px;padding:13px;margin-top:10px;text-decoration:none;color:var(--ink);border:1px solid var(--line)}#sos a.tel{background:var(--ink);color:#2a1712;font-weight:700}#sos small{display:block;font-weight:500;font-size:13px}#sos p{font-size:16px;color:var(--ink)}</style>
+<div class="sheet" id="sos" hidden><div role="dialog" aria-label="相談できるところ"><div class="top"><h2>つらかったですね</h2><button data-close>閉じる</button></div>
+<p>書いてくれて、ありがとうございます。ひとりで抱えないでください。話を聞いてくれる人がいます。</p>
+<a class="tel" href="tel:0120279338">よりそいホットライン 0120-279-338<small>24時間・通話無料</small></a>
+<a href="tel:0120279226">福島県からは 0120-279-226<small>24時間・通話無料</small></a>
+<a href="https://www.mhlw.go.jp/mamorouyokokoro/">ほかの相談先を見る<small>厚生労働省「まもろうよ こころ」</small></a>
+<p style="font-size:14px;color:var(--dim)">いま命の危険を感じるときは、119番か110番に連絡してください。</p></div></div>
+<div class="sheet" id="mix" hidden><div role="dialog" aria-label="音の設定"><div class="top"><h2>音</h2><button data-close>閉じる</button></div>
+<label class="vol" style="border:0"><span>焚き火の音<output id="o-fire"></output></span><input type="range" id="v-fire" min="0" max="100" step="5"></label>
+<label class="vol"><span><span id="l-amb">まわりの音</span><output id="o-amb"></output></span><input type="range" id="v-amb" min="0" max="100" step="5"></label>
+<button id="mute">音を消す</button></div></div>
+<div class="sheet" id="bell" hidden><div role="dialog" aria-label="お知らせの設定"><div class="top"><h2>お知らせ</h2><button data-close>閉じる</button></div>
+<p id="nnote">お知らせは、iPhoneアプリ版で届きます。</p>
+<div id="push" aria-live="polite"></div>
+<label class="set" style="border:0;margin-top:8px"><span>お知らせを受けとる</span><input type="checkbox" id="n-on"></label>
+<label class="set"><span>火をおこす時刻</span><input type="time" id="n-time"></label>
+<label class="set"><span>薪が乾いたとき</span><input type="checkbox" id="n-wood"></label>
+<label class="set"><span>熾火が残っている夜</span><input type="checkbox" id="n-ember"></label>
+<label class="set"><span>しばらく来ていないとき（週1回まで）</span><input type="checkbox" id="n-away"></label></div></div>
+</div>
+<script src="fire.js"></script><script src="props.js"></script><script src="logs.js"></script><script src="wood.js"></script><script src="sound.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,TAU=Math.PI*2;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t;
+// iPhoneアプリ版（Capacitor）のときだけ使う部分。Web版では APP=false
+const C=self.Capacitor,APP=!!(C&&C.isNativePlatform&&C.isNativePlatform()),PL={};
+if(APP)for(const n of['Haptics','LocalNotifications','Preferences','Night'])try{PL[n]=C.registerPlugin(n)}catch{}
+const buzz=style=>{try{PL.Haptics?.impact({style}).catch(()=>{})}catch{}};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let g=$('c').getContext('2d');const cv=$('c'),app=$('app');
+// ---- 調整する値：sec=燃え尽きるまでの秒数, power=火力, light=火のつきやすさ
+const WOOD={
+ twig:{name:'小枝',note:'着火用',sec:35,power:.22,light:.9,len:.44,th:.036},
+ cedar:{name:'杉',note:'明るい炎',sec:80,power:.34,light:.4,len:.58,th:.1},
+ oak:{name:'ナラ',note:'長くもつ',sec:170,power:.3,light:.16,len:.6,th:.12},
+ split:{name:'割り薪',note:'0本',sec:130,power:.4,light:.34,len:.56,th:.11},
+ wet:{name:'生木',note:'',sec:90,power:.17,light:.12,len:.56,th:.11,tex:'split'}};
+let W=1,H=1,D=1,S=1,X=0,Y=0,amb,lit,gust0=0,chop=null,snow=[],mode='watch',logs=[],sparks=[],smoke=[],plank=null,sel=null,drag=null,built={light:1,tall:1,rate:1,wid:1,base:0,name:''},slp=null,armed=false;
+let good=false,rise=null,boost=0,roast=null,heat=.1,ember=.85,gust=0,flare=0,T=0,last=0,idle=0,stateText='';
+
+// ---- 炎と風景
+const fire=makeFire(),scene=makeScene();let li=.5;
+function front(k){if(!fire)return;fire.low(k);g.globalCompositeOperation='lighter';flame(.8);g.globalCompositeOperation='source-over'}
+function flame(al=1){
+ if(!fire){for(let i=0;i<20;i++){const q=(T*.7+i/20)%1;g.globalCompositeOperation='lighter';glow(X+Math.sin(i*9+T*2)*S*.1*(1-q),Y-S*.08-q*S*.7*heat,S*.15*(1-q),'rgba(255,130,40,.35)');g.globalCompositeOperation='source-over'}return}
+ const h=S*1.7,w=h*.7;g.globalAlpha=al;g.drawImage(fire.c,X-w/2,Y-S*(.01+fireB)-h*.93,w,h);g.globalAlpha=1}
+const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+function glow(x,y,r,c,o=g){const q=o.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');o.fillStyle=q;o.fillRect(x-r,y-r,r*2,r*2)}
+
+function seed(n){let s=n;return()=>(s=(s*16807)%2147483647)/2147483647}
+function resize(){
+ W=app.clientWidth;H=app.clientHeight;if(!W||!H)return;D=Math.min(devicePixelRatio||1,2);cv.width=W*D;cv.height=H*D;
+ const wide=W>H*1.15;app.classList.toggle('wide',wide);
+ if(wide){S=Math.min(W*.5,H*.8,540);X=slp?W/2:W*.31;Y=H*.8}else{S=Math.min(W*.95,H*.52,540);X=W/2;{const sb=Math.max(0,parseFloat(getComputedStyle($("dock")).paddingBottom)-18);Y=Math.min(H-232-sb,H*.7)}}scenery()}
+function turnScreen(r){const w=innerWidth,h=innerHeight;Object.assign(app.style,r?{position:'absolute',left:0,top:0,width:h+'px',height:w+'px',transformOrigin:'0 0',transform:r>0?`translateX(${w}px) rotate(90deg)`:`translateY(${h}px) rotate(-90deg)`}:{position:'relative',width:'',height:'',transform:''})}
+function scenery(){
+ if(scene)[amb,lit]=scene(W,H,D,X,Y,S,rec.loc);
+ snow=rec.loc==2?[...Array(70)].map(()=>({x:R(),y:R(),z:.3+R()*.7,k:R()*9})):[]}
+// ---- 薪
+// 薪は S を1とした座標で置く。x=左右, h=地面からの高さ, a=傾き(反時計回り), deep=奥向き, z=手前0/奥1
+const MAXL=12,dim=l=>{const w=WOOD[l.kind];return{hl:w.len*mix(.74,1,l.life)/2,r:w.th*mix(.62,1,l.life)/2*(1-.16*(l.brk||0))}};
+const lean=l=>!l.deep&&Math.abs(l.ta)>.5;
+// 横向きの薪は下の薪の左右の高さに乗り、段差があれば傾く。立てかけた薪は下の端が地面につく
+function rest(l,below){const d=dim(l);
+ if(lean(l))return{h:d.hl*Math.sin(Math.abs(l.ta))+d.r*Math.cos(l.ta),a:l.ta};
+ let A=0,B=0;for(const k of below){if(lean(k))continue;const e=dim(k),dx=k.x-l.x;
+  if(l.deep){if(k.deep?Math.abs(dx)<(d.r+e.r)*.82:Math.abs(dx)<e.hl)A=Math.max(A,k.h+e.r);continue}
+  if(k.deep){if(Math.abs(dx)>d.hl+e.r*.4)continue;const t=k.h+e.r;if(dx<0)A=Math.max(A,t);if(dx>=0)B=Math.max(B,t);if(Math.abs(dx)<d.hl*.3)A=B=Math.max(A,B)}
+  else if(k.z==l.z){const lo=Math.max(l.x-d.hl,k.x-e.hl),hi=Math.min(l.x+d.hl,k.x+e.hl);if(hi-lo<.03)continue;const t=k.h+e.r;if(lo<l.x)A=Math.max(A,t);if(hi>l.x)B=Math.max(B,t)}}
+ if(l.deep)return{h:A+d.r,a:0};
+ return{h:(A+B)/2+d.r,a:clamp(Math.atan2(B-A,d.hl*1.5),-.45,.45)+(l.ta||0)}}
+function settle(dt){const done=[];for(const l of logs){if(l.hold){continue}const t=rest(l,done);
+  if(l.h>t.h+.002){l.v+=4.2*dt;l.h-=l.v*dt;if(l.h<=t.h){l.h=t.h;if(l.v>.5&&!slp){thud();if(l.down||heat>.1)spark(l.v*9|0,X+l.x*S,Y-l.h*S)}l.v=0;l.down=true}}else{l.h=t.h;l.v=0;l.down=true}
+  l.a+=(t.a-l.a)*Math.min(1,dt*9);done.push(l)}}
+function place(l){if(l.deep||lean(l)){l.z=l.z??(logs.filter(lean).length%2);return}const o=logs.filter(k=>k!=l);l.z=1;const b=rest(l,o).h;l.z=0;if(b<=rest(l,o).h+.001)l.z=1}
+const isEmber=l=>l.life<.3&&l.lit>.2,fresh=()=>logs.filter(l=>!isEmber(l)).length;
+function addLog(kind,o={}){if(fresh()>=MAXL)return false;if(logs.length>=MAXL){const i=logs.findIndex(isEmber);logs.splice(i,1)}
+ const l={kind,x:(R()-.5)*.2,h:1,a:0,ta:(R()-.5)*.08,deep:false,life:1,lit:0,v:0,down:false,n:R()*99,...o};if(o.a==null)l.a=l.ta+(R()-.5)*.4;place(l);logs.push(l);return l}
+const POSE=[{ta:0,deep:false},{ta:1.02,deep:false},{ta:-1.02,deep:false},{ta:0,deep:true}];
+// くべた薪は、今の組み方の上に自然な向きで落ちる
+const feedPose=()=>{const n=logs.length;return n%4==3?{...POSE[1],x:-.13}:n%4==1&&logs.some(lean)?{...POSE[2],x:.13}:{x:(R()-.5)*.24,ta:(R()-.5)*.1}};
+const wc=document.createElement('canvas'),wg=wc.getContext('2d');
+function drawLog(l){
+ const d=dim(l),r=S*d.r,L=S*d.hl*2,c=clamp(l.lit*1.3+(1-l.life)*.7),bl=mode=='build',le=lean(l);
+ const em=clamp(l.lit*Math.max(ember*.75+gust*.9+heat*.35,slp?mix(.70,rec.slp.keep?.50:0,slp.u):isEmber(l)||l.cuts&&l.cuts.length?.66*smooth(0,.09,l.life):0),0,1.1)*(.86+.14*Math.sin(T*1.7+l.n)*Math.sin(T*.6+l.n*2));
+ g.save();g.translate(X+l.x*S,Y-l.h*S+(l.deep?S*.012:l.z?-S*.03:S*.022));
+ if(l==sel&&(mode=='build'||mode=='feed'&&(drag||T<selT)))glow(0,0,S*.3,'rgba(255,196,120,.28)');
+ if(!l.hold&&!le){g.save();g.translate(0,r*.85);g.scale(1,l.deep?.5:Math.max(.12,r*1.5/L));glow(0,0,l.deep?r*1.5:L*.54,'rgba(0,0,0,.62)');g.restore()}
+ if(!le||l.deep){if(!l.deep){g.rotate(-l.a);if(l.n%2>1)g.scale(-1,1)}}else{g.rotate(-l.a);if(l.a<0)g.scale(-1,1)}
+ // 奥の薪は手前の面が、手前の薪は上のふちが、立てかけた薪は内側が火に照らされる
+ const side=l.deep?2:le?3:l.z?2:1,k=WOOD[l.kind].tex||l.kind,v=l.n>50?1:0;
+ const cut=(l.cuts||[]).filter(q=>q.o>0),em2=Math.min(1.25,em*(1+.5*(l.fl||0)));
+ if(Logs){if(bl)Logs.draw(g,k,v,l.deep,r,L,2,c,em,.24);else{
+  // 火の中心を、この薪から見た座標になおす
+  const m=g.getTransform().inverse(),fx=(X+(l.pile?l.pile.x:fireX)*S)*D,fy=(Y-S*(.10+fireB+.06*heat))*D,R=S*(.30+.22*clamp(heat+flare*.2,0,1.3));
+  const paint=t=>Logs.draw(t,k,v,l.deep,r,L,side,c,em2,li*(side==1?1:l.deep?.55:.82),side==1?.07*li:side==3?.05*li:0,{x:m.a*fx+m.c*fy+m.e,y:m.b*fx+m.d*fy+m.f,R,D});
+  if(!cut.length)paint(g);else{
+   const hx=l.deep?r*1.7:L*.62+r*1.4,hy=l.deep?r*5:r*(l.kind=='twig'?3.6:2.1),q=D,P=Math.ceil(hx*2*q),Q=Math.ceil(hy*2*q);if(wc.width<P||wc.height<Q){wc.width=Math.max(wc.width,P);wc.height=Math.max(wc.height,Q)}
+   wg.setTransform(1,0,0,1,0,0);wg.globalAlpha=1;wg.globalCompositeOperation='source-over';wg.clearRect(0,0,wc.width,wc.height);wg.setTransform(q,0,0,q,hx*q,hy*q);paint(wg);
+   // 長さ方向（奥向きの薪は縦）に切る。zig=ぎざぎざの割れ口
+   const len=l.deep?r*2.6:L,at=u=>l.deep?-r*.9+u*len*.9:u*len,zig=(z,p)=>(Math.sin(z.j+p*2.6)*.5+Math.sin(z.j*3+p*6.1)*.32+Math.sin(z.j*7+p*13)*.18)*r*.42+(p-1.5)*Math.sin(z.j*5)*r*.32,N=14,ds=[-1,...cut.map(z=>z.u),1];let tot=cut.reduce((a,z)=>a+z.o,0),off=-tot/2;
+   for(let i=0;i<=cut.length;i++){const a=cut[i-1],b=cut[i],mid=((a?a.u:-.5)+(b?b.u:.5))/2,op=Math.max(a?a.o:0,b?b.o:0),gap=r*.52;if(a)off+=a.o;
+    g.save();const tilt=(mid>0?1:-1)*op*op*.10*(l.deep?.4:1)*(cut.length==i||!i?1:.35);
+    if(l.deep)g.translate(0,off*gap*.55);else{g.translate(off*gap,op*op*r*(i==0||i==cut.length?.10:.22));g.translate(at(mid),0);g.rotate(tilt);g.translate(-at(mid),0)}
+    const edge=(z,dir,out)=>{for(let n=0;n<=N;n++){const p=dir>0?n/N:1-n/N,e=(p*2-1)*(l.deep?hx:hy),s=z?at(z.u)+zig(z,p*3):out;l.deep?g.lineTo(e,s):g.lineTo(s,e)}};
+    const far=l.deep?hy:hx;g.beginPath();edge(a,1,-far);edge(b,-1,far);g.closePath();
+    g.save();g.clip();g.drawImage(wc,0,0,P,Q,-hx,-hy,hx*2,hy*2);
+    // 割れ口の内側は、まだ赤く光っている
+    g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';for(const z of[a,b])if(z){const hot=clamp(em2*1.1)*smooth(0,.3,z.o),M=l.deep?hx:hy;
+     for(let n=0;n<16;n++){const p0=n/16,p1=(n+1)/16,e0=(p0*2-1)*M,e1=(p1*2-1)*M;if(Math.abs(e0+e1)/2>r*.95)continue;
+      const f=hot*clamp(Wood.ns(n*.7+z.j,T*.35)*1.5-.22)*(1-(Math.abs(e0+e1)/2/r)**4*.6),s0=at(z.u)+zig(z,p0*3),s1=at(z.u)+zig(z,p1*3);
+      for(const[lw,cl,al]of[[.46*(.3+z.o),'255,46,6',.20],[.20,'255,84,16',.42],[.07,'255,168,66',.85]]){g.strokeStyle=`rgba(${cl},${al*f})`;g.lineWidth=Math.max(.6,r*lw);g.beginPath();l.deep?(g.moveTo(e0,s0),g.lineTo(e1,s1)):(g.moveTo(s0,e0),g.lineTo(s1,e1));g.stroke()}}}
+    g.restore();g.restore()}
+   g.globalCompositeOperation='source-over'}}}
+ else{const t=Wood.T[k][v];g.drawImage(t.fresh,-L/2,-r,L,r*2);g.globalAlpha=c;g.drawImage(t.char,-L/2,-r,L,r*2)}
+ g.restore()}
+
+// ---- 組み方を読みとって、燃え方に変える
+function analyse(){
+ const n=logs.length;if(!n)return built={light:1,tall:1,rate:1,wid:1,base:0,air:0,name:'',m:[0,0,0]};
+ const big=logs.filter(l=>l.kind!='twig'),les=big.filter(lean),cx=les.reduce((a,l)=>a+l.x,0)/(les.length||1),le=les.filter(l=>(l.x-cx)*l.ta<=.02),de=big.filter(l=>l.deep),fl=big.filter(l=>!l.deep&&!lean(l)),tw=n-big.length,B=Math.max(1,big.length);
+ let air=0;for(const l of big){let a;if(lean(l))a=.92;else{const d=dim(l),near=big.filter(k=>k!=l&&!lean(k)&&k.deep==l.deep&&Math.abs(k.h-l.h)<d.r*1.2&&(l.deep?Math.abs(k.x-l.x)<d.r*2.6:Math.abs(k.x-l.x)<.2)).length,up=l.h>d.r*1.6&&big.some(k=>k.deep!=l.deep&&k.h<l.h);a=(up?.86:.5)-near*.13}air+=clamp(a,.12,1)}
+ air=big.length?clamp(air/B-Math.max(0,n-8)*.05):.8;
+ const L=le.length/B,xs=logs.flatMap(l=>{const d=dim(l),w=l.deep?d.r:lean(l)?d.hl*.3:d.hl*.8;return[l.x-w,l.x+w]}),span=Math.max(...xs)-Math.min(...xs);
+ const oak=big.filter(l=>l.kind=='oak').length/B,ced=big.filter(l=>l.kind=='cedar'||l.kind=='split').length/B,wet=big.filter(l=>l.kind=='wet').length/B;
+ const light=clamp(mix(.3,1.25,air)*(1+Math.min(3,tw)*.24)*(1+ced*.15-oak*.18-wet*.4),.25,2.1),tall=(!L&&!de.length&&fl.length>1?.85:1)*clamp(mix(.72,1.12,air)*(1+L*.32)*Math.min(1,.62+n*.08),.55,1.45),low=!L&&!de.length&&fl.length>1,rate=mix(.5,1.35,air*.55+L*.45)*(low?.62:1);
+ const name=!big.length?'小枝だけ':le.length>=2&&L>=.5?'合掌組み':de.length>=2&&fl.length>=2?'井桁組み':fl.length>=2&&L==0&&de.length<2?'並べ組み':n<3?'':'自由組み';
+ const last=clamp(big.reduce((a,l)=>a+WOOD[l.kind].sec*l.life,0)/rate/1500);
+ return built={light,tall,rate,air,name,wid:clamp(span/.62,.62,1.5)*(1-L*.22),base:clamp(logs.reduce((a,l)=>a+l.h,0)/n*.55,0,.16),m:[clamp((light-.25)/1.6),clamp((tall-.5)/.9),last]}}
+const ABOUT={'合掌組み':'炎が高く、早く燃えます。','井桁組み':'力強く、安定して燃えます。','並べ組み':'炎は低く広く、長もちします。','自由組み':'すき間が多いほど、よく燃えます。','小枝だけ':'すぐ燃えますが、すぐ終わります。'};
+const PLAN={ // [薪, x, 向き(0横 1／ 2＼ 3奥)]
+ '合掌組み':[['twig',-.05,0],['twig',.06,0],['cedar',-.15,1],['cedar',.15,2],['split',-.08,1],['cedar',.09,2],['oak',-.2,1]],
+ '井桁組み':[['twig',0,3],['twig',.05,3],['twig',-.05,3],['oak',-.17,3],['oak',.17,3],['cedar',0,0],['cedar',.01,0],['cedar',-.15,3],['cedar',.15,3],['split',0,0]],
+ '並べ組み':[['twig',-.1,3],['twig',.1,3],['oak',-.1,0],['oak',.1,0],['oak',0,0],['cedar',.02,0]]};
+let queue=[];
+const PNOTE={'合掌組み':'炎が高い','井桁組み':'力強い','並べ組み':'長もち'};let plan='';
+function showPlans(on){$('tray').hidden=on;$('plans').hidden=!on;$('auto').firstChild.textContent=on?'手で組む':'おまかせ';
+ $('plans').innerHTML=Object.keys(PNOTE).map(k=>`<button data-p="${k}" aria-pressed="${k==plan}">${k}<small>${PNOTE[k]}</small></button>`).join('')}
+function autoBuild(nm){const hr=new Date().getHours();plan=nm||plan||(hr>=22||hr<4?'並べ組み':'合掌組み');nm=plan;showPlans(true);clearLogs();queue=PLAN[nm].map(q=>[q[0]=='split'?'cedar':q[0],q[1],q[2]]);qt=0}
+let qt=0,selT=0;
+function giveBack(l){if(l.life<.98||l.lit>.1||!l.own)return;const w=rec.wood.find(w=>w.d==l.own);w?w.n++:rec.wood.push({d:l.own,n:1});save();woodNote()}
+function clearLogs(){logs.forEach(giveBack);logs=[];sel=null;queue=[]}
+function startBuild(){mode='build';clearLogs();heat=Math.min(heat,.05);boost=0;ember=Math.max(ember,.5);showPlans(false);panels()}
+function ignite(){if(!logs.length){$('btip').textContent='まず、薪を1本おいてください。';return}
+ const q=queue;queue=[];for(const[k,x,p]of q)addLog(k,{x,...POSE[p]});sel=null;drag=null;for(const l of logs)l.hold=false;
+ // 小枝（なければ燃えやすい薪）に小さな火をつけ、そこから燃え移らせる
+ analyse();const rank={twig:0,cedar:1,split:1,oak:2,wet:3},st=[...logs].sort((a,b)=>rank[a.kind]-rank[b.kind]||a.h-b.h||Math.abs(a.x)-Math.abs(b.x))[0];
+ st.lit=Math.max(st.lit,.14);ember=Math.max(ember,.3);heat=.05;fireX=st.x;fireB=clamp(st.h*.55,0,.16);spark(5);Snd.blow();armed=false;
+ pop('火がつきました','まだ小さな火です。ゆっくり育つのを待ちましょう。',8000);setMode('watch',true)}
+function buildUI(dt){if(queue.length&&(qt-=dt)<=0){const[k,x,p]=queue.shift();addLog(k,{x,...POSE[p]});qt=.24}
+ const tip=queue.length?`${plan}に組んでいます。`:drag?'好きな場所で指をはなすと、落ちつきます。':!logs.length&&!queue.length?'薪を選んで組むか、「おまかせ」を押します。':sel&&!built.name?'指で動かせます。「向き」で立てかけます。':built.name?`${built.name}：${ABOUT[built.name]}`:'もう何本か足してみましょう。';
+ if($('btip').textContent!=tip)$('btip').textContent=tip;['light','tall','last'].forEach((k,i)=>$('m-'+k).style.width=(logs.length?8+92*built.m[i]:0)+'%');
+ $('turn').disabled=$('takeout').disabled=!sel}
+
+// ---- 火の粉と煙
+function spark(n,x=X+fireX*S,y=Y-S*.12,sp=1){if(calm)return;for(let i=0;i<n&&sparks.length<160;i++)sparks.push({x:x+(R()-.5)*S*.24,y:y-R()*S*.08,vx:(R()-.5)*S*.28*sp,vy:-S*(.25+R()*.55)*sp,t:0,m:.8+R()*1.8,r:.6+R()*1.3})}
+function particles(dt){
+ g.globalCompositeOperation='lighter';
+ sparks=sparks.filter(s=>{s.t+=dt;s.vx+=Math.sin(T*3+s.m*30)*S*.35*dt;s.vy*=1-.35*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+  const a=1-s.t/s.m;if(a<=0)return false;g.strokeStyle=`rgba(255,${100+125*a|0},${40+60*a*a|0},${a})`;g.lineWidth=s.r*(.5+a*.7);g.lineCap='round';g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x-s.vx*.022,s.y-s.vy*.022);g.stroke();return true});
+ g.globalCompositeOperation='source-over';
+ smoke=smoke.filter(s=>{s.t+=dt;const p=s.t/5;if(p>1)return false;glow(s.x+Math.sin(p*4+s.k)*S*.07,s.y-p*S*.8,S*(.05+p*.16),`rgba(190,170,165,${.09*Math.sin(p*Math.PI)*(slp?0:clamp(.22+li))})`);return true})}
+
+// ---- 言葉の木札
+const PW=460,PH=230,PQ=PW/300,noise=new Float32Array(PW*PH);
+{const lat=(n)=>{const a=[...Array(n*n)].map(R);return(x,y)=>{const i=x|0,j=y|0,u=x-i,v=y-j,q=(i,j)=>a[(i%n)+(j%n)*n];return mix(mix(q(i,j),q(i+1,j),u),mix(q(i,j+1),q(i+1,j+1),u),v)}},A=lat(9),B=lat(31);
+ for(let y=0;y<PH;y++)for(let x=0;x<PW;x++)noise[y*PW+x]=clamp(.42*A(x/40/PQ,y/40/PQ)+.18*B(x/10/PQ,y/10/PQ)+.4*(1-y/PH)*(.6+.4*Math.abs(x/PW-.5)*2))}
+function makePlank(text){
+ const c=document.createElement('canvas');c.width=PW;c.height=PH;const o=c.getContext('2d',{willReadFrequently:true});
+ if(Logs)Logs.board(o,PW,PH,R()*2|0);else{o.fillStyle='#b98150';o.fillRect(4,12,PW-8,PH-24)}
+ let f=46,lines;const chars=[...text];
+ do{o.font=`600 ${f}px "Klee One","Hiragino Maru Gothic ProN",sans-serif`;lines=[''];
+  for(const ch of chars){if(ch=='\n'){lines.push('');continue}if(o.measureText(lines[lines.length-1]+ch).width>PW-84)lines.push('');lines[lines.length-1]+=ch}
+  f-=2}while(lines.length*(f+2)*1.25>PH-66&&f>13);
+ f+=2;o.textAlign='center';o.textBaseline='middle';
+ // 焼きごてで書いた文字：下のふちに光、まわりに焦げ、中は板目が少し透ける黒
+ const put=(dx,dy,col,b=0)=>{o.shadowColor=col;o.shadowBlur=b;o.fillStyle=col;lines.forEach((l,i)=>o.fillText(l,PW/2+dx,PH/2+(i-(lines.length-1)/2)*f*1.25+dy))};
+ put(0,1.8,'rgba(255,214,160,.34)');put(0,0,'rgba(60,22,6,.55)',7);put(0,0,'rgba(22,8,3,.90)');put(0,-.8,'rgba(0,0,0,.35)');o.shadowBlur=0;
+ // 火は下にあるので、上ほど暗い
+ o.globalCompositeOperation='source-atop';const sh=o.createLinearGradient(0,0,0,PH);sh.addColorStop(0,'rgba(8,5,8,.40)');sh.addColorStop(.6,'rgba(8,5,8,.10)');sh.addColorStop(1,'rgba(8,5,8,0)');o.fillStyle=sh;o.fillRect(0,0,PW,PH);o.globalCompositeOperation='source-over';
+ return{c,o,text,lv:0,src:o.getImageData(0,0,PW,PH),t:0,hit:false}}
+function drawPlank(dt){
+ const p=plank;p.t+=dt;const w=Math.min(S*.62,300),h=w*PH/PW,fly=smooth(1.1,2.3,p.t),b=clamp((p.t-2.3)/8.4);
+ if(b>0){if(!p.hit){p.hit=true;p.good?cheer(p):judge(p);flare=.3+p.lv;spark(12+p.lv*70|0);thud()}
+  flare=Math.max(flare,(.25+p.lv*.7)*(1-b));
+  const out=p.o.createImageData(PW,PH),a=p.src.data,d=out.data,th=b*1.12-.1;
+  for(let i=0;i<noise.length;i++){const k=noise[i]-th,j=i*4;if(k<0||!a[j+3])continue;
+   if(k<.022){d[j]=255;d[j+1]=190;d[j+2]=80}else if(k<.05){d[j]=235;d[j+1]=82;d[j+2]=18}
+   else{const m=clamp((k-.05)/.16,.07,1);d[j]=a[j]*m;d[j+1]=a[j+1]*m;d[j+2]=a[j+2]*m}d[j+3]=a[j+3]}
+  p.o.putImageData(out,0,0);if(R()<dt*22)spark(2,X+(R()-.5)*w*.6,Y-S*.26,.8)}
+ const pop=smooth(0,.35,p.t);g.save();g.globalAlpha=pop;
+ g.translate(X,mix(Y-S*.78,Y-S*.25,fly)+b*S*.07);g.rotate(Math.sin(p.t*1.4)*.025*(1-b)-.05*fly);g.scale(mix(1.08,.88,fly),mix(1.08,.88,fly));
+ g.drawImage(p.c,-w/2,-h/2,w,h);g.restore();
+ if(b>=1){plank=null;smoke.push({x:X,y:Y-S*.3,t:0,k:2});$('burn').disabled=false;}}
+
+// ---- 愚痴の種類とコンボ（文章は保存せず、種類ごとの回数だけ残す）
+const KINDS={
+ 'パートナー':/旦那|だんな|ダンナ|夫|主人|妻|嫁|彼氏|彼女|パートナー/,
+ '家事':/家事|洗濯|靴下|くつ下|皿|食器|料理|ご飯|ごはん|夕飯|弁当|掃除|片付|片づ|ゴミ|ごみ|トイレ|風呂|脱ぎ|裏返|買い物|献立/,
+ '子育て':/子ども|子供|こども|息子|娘|育児|宿題|夜泣き|保育園|幼稚園|反抗期|PTA|塾/,
+ '仕事':/仕事|会社|職場|上司|部下|同僚|残業|会議|客|取引|締切|締め切り|シフト|パート先|出勤|メール/,
+ 'お金':/お金|金欠|給料|家賃|ローン|値上げ|高すぎ|節約|税金|無駄遣い|課金|小遣い/,
+ '親せき・近所':/義母|義父|姑|舅|義実家|実家|親戚|近所|隣の|ママ友|自治会/,
+ '疲れ':/疲れ|つかれ|眠い|ねむい|寝不足|だるい|しんどい|休みたい|肩こり|腰/,
+ 'スマホ・ゲーム':/スマホ|ゲーム|既読|返信|LINE|ライン|SNS|YouTube/i,
+ '話を聞かない':/聞いてない|聞かない|無視|返事|上の空|言ったのに|何度も言|忘れ/};
+const SOS=/死にた[いくか]|しにた[いく]|死のう|リスカ|自傷|手首を切|死んでしまいたい|消えたい|消えてしまいたい|いなくなりたい|自殺|生きていたくない|生きるのがつらい|生きるのが辛い/;
+const NEED=3,MAXM=9,KEY='takibi2'; // NEED=マシュマロがもらえるコンボ数
+let rec={n:{},m:0,c:0,k:[],g:0,own:{},use:{},loc:0,wood:[],last:'',days:0,nt:{on:false,time:'21:00',wood:true,ember:true,away:false}},heard=[],prev=null,popT=0;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v)rec={...rec,...v}}catch{}
+const save=()=>{try{const v=JSON.stringify(rec);localStorage.setItem(KEY,v);if(self.BOOTED!==false)PL.Preferences?.set({key:KEY,value:v}).catch(()=>{})}catch{}
+ $('mm').hidden=!rec.m||!!roast||good||mode=='build';$('mm').textContent=`マシュマロ ×${rec.m}`};
+const pairs=t=>{t=t.replace(/[\s、。！!？?ー〜…]/g,'');const o=new Set;for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));return o};
+const like=(a,b)=>{let n=0;for(const x of a)if(b.has(x))n++;return a.size+b.size?2*n/(a.size+b.size):0};
+function pop(big,small,ms=5200){const e=$('pop'),b=document.createElement('b');b.textContent=big;e.replaceChildren(b,small);e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),ms)}
+function judge(p){
+ if(SOS.test(p.text)){p.lv=0;$('sos').hidden=false;return}
+ const ks=Object.keys(KINDS).filter(k=>KINDS[k].test(p.text)),w=pairs(p.text);
+ // これまでの似た愚痴の数：種類の回数と、今回開いてからの文の近さの多いほう
+ const near=heard.filter(h=>like(h,w)>=.4).length,past=Math.max(near,0,...ks.map(k=>rec.n[k]||0));
+ const share=rec.k.filter(k=>ks.includes(k)),same=share.length>0||(prev&&like(prev,w)>=.4);
+ rec.c=same&&rec.c?rec.c+1:1;rec.k=share.length?share:ks;
+ ks.forEach(k=>rec.n[k]=(rec.n[k]||0)+1);heard.push(w);if(heard.length>200)heard.shift();prev=w;
+ p.lv=clamp([0,.25,.4,.55,.7][Math.min(4,past>=10?4:past>=5?3:past>=2?2:past)]+(rec.c-1)*.08,0,1);
+ boost=Math.max(boost,p.lv*.85);
+ const name=rec.k.length?`「${rec.k[0]}」の愚痴`:'似た愚痴',win=rec.c>=NEED&&rec.m<MAXM;if(win)rec.m++;
+ const talk=past?`${name}は、これで${past+1}回目。${p.lv>.6?'火が一気に燃え上がります。':'火が強くなります。'}`:'初めての愚痴。静かに燃えていきます。';
+ pop(rec.c>1?`愚痴コンボ ${rec.c}`:past?'またですか':'受けとりました',talk+(win?' マシュマロを1つもらいました！':rec.c>1&&rec.c<NEED?` あと${NEED-rec.c}回でマシュマロです。`:''));
+ if(win)Snd.chime();save()}
+$('wipe').onclick=()=>{Object.assign(rec,{n:{},m:0,c:0,k:[],g:0});rise=null;heard=[];prev=null;save();pop('消しました','回数もマシュマロも星も、最初からです。')};
+
+// ---- 今日よかったこと → 夜空の星（個数だけ残す）
+const starAt=i=>{const q=seed(i*7919+311);q();q();return[W*(.05+.9*q()),12+(Y*.27)*q()]};
+function star(x,y,r,a){glow(x,y,r*5,`rgba(255,205,130,${a*.4})`);g.fillStyle=`rgba(255,240,205,${a})`;g.beginPath();for(let i=0;i<8;i++){const u=i/8*TAU,k=i%2?r*.38:r*1.7;g.lineTo(x+Math.sin(u)*k,y-Math.cos(u)*k)}g.closePath();g.fill()}
+function stars(dt){
+ const n=Math.min(rec.g||0,80);
+ for(let i=1;i<=n;i++){if(rise&&i==n)continue;const[x,y]=starAt(i);star(x,y,2.6,.8+.2*Math.sin(T*1.3+i*2))}
+ if(rise){rise.t+=dt/3.2;const u=smooth(0,1,rise.t),[x,y]=starAt(n||1);star(mix(X,x,u*u),mix(Y-S*.3,y,u),mix(5,2.6,u),1);if(rise.t>=1)rise=null}}
+function cheer(p){
+ if(SOS.test(p.text))return judge(p);
+ p.lv=.35;boost=Math.max(boost,.2);rec.g=(rec.g||0)+1;rise={t:0};Snd.chime();save();
+ pop('いい一日の火です',`よかったことが、${rec.g}個目の星になりました。`,6500)}
+$('gsay').onsubmit=e=>{e.preventDefault();const t=$('gwords').value.trim();if(!t||plank)return;plank=makePlank(t);plank.good=true;$('gwords').value='';$('gwords').blur();$('burn').disabled=true;good=false;panels()};
+$('skip').onclick=()=>{good=false;$('gwords').value='';panels()};
+
+// ---- マシュマロ焼き
+const side=t=>t<.25?0:t<.5?1:t<.88?2:t<1.12?3:4;
+function panels(){for(const k of['watch','feed','burn','chop','build'])$('p-'+k).hidden=!!roast||good||k!=mode;$('p-roast').hidden=!roast;$('p-good').hidden=!good;document.querySelector('nav').hidden=!!roast||good||mode=='build';save()}
+$('mm').onclick=()=>{if(!rec.m||roast)return;rec.m--;if(mode!='burn')setMode('burn');roast={x:X+S*.36,y:Y-S*.42,a:0,b:0,f:1,on:0};$('rtip').textContent='指で動かして、火のそばへ。';panels()};
+$('flip').onclick=()=>{if(roast){[roast.a,roast.b]=[roast.b,roast.a];roast.f=0}};
+$('back').onclick=()=>{if(!roast)return;if(Math.max(roast.a,roast.b)<.08)rec.m++;roast=null;panels()};
+$('eat').onclick=()=>{if(!roast)return;const a=side(roast.a),b=side(roast.b),hi=Math.max(a,b),lo=Math.min(a,b);roast=null;good=true;panels();
+ const q=hi==4?['黒こげ','苦いけれど、中はとろとろです。']:lo==2&&hi==2?['こんがり、完璧','外はカリッ、中はとろり。']:hi==3?['香ばしい','少し焦げたところが、おいしいです。']:hi==2?['片面だけこんがり','裏返すと、もっとおいしく焼けます。']:hi==1?['ほんのり','やさしい甘さです。']:['ほぼ生','ふわふわのままです。'];pop(...q)};
+function move(e){if(!roast||(e.type=='pointermove'&&!e.buttons))return;roast.tx=clamp(e.offsetX,30,W-30);roast.ty=clamp(e.offsetY-S*.1,60,Y+S*.02)}
+cv.addEventListener('pointerdown',move);cv.addEventListener('pointermove',move);
+addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d||!roast)return;e.preventDefault();roast.tx=clamp((roast.tx??roast.x)+d[0]*14,30,W-30);roast.ty=clamp((roast.ty??roast.y)+d[1]*14,60,Y)});
+const TONE=[[0,[255,247,236]],[.3,[250,226,184]],[.6,[222,154,78]],[.88,[150,82,36]],[1.12,[58,32,24]],[1.5,[24,16,16]]];
+function tone(t,k=1){t=clamp(t,0,1.5);let i=1;while(TONE[i][0]<t)i++;const[a,c]=TONE[i-1],[b,d]=TONE[i],u=(t-a)/(b-a);return`rgb(${c.map((v,j)=>mix(v,d[j],u)*k|0)})`}
+function drawRoast(dt){
+ const m=roast,e=1-Math.exp(-dt*9);m.x+=((m.tx??m.x)-m.x)*e;m.y+=((m.ty??m.y)-m.y)*e;m.f=Math.min(1,m.f+dt*4);
+ const dx=Math.min(...flames.map(f=>Math.abs(m.x-X-f[0]*S)))/S,dy=(Y-S*.06-m.y)/S,fh=.16+.62*clamp(heat,0,1.3);
+ const d=Math.hypot(Math.max(0,dx-.13),Math.max(0,dy-fh,-dy)),v=(d==0?.24:.12*Math.exp(-((d/.17)**2)))*Math.min(heat,1.3)+ember*.05*Math.exp(-((dx/.25)**2+(dy/.2)**2));
+ m.a+=v*dt*(m.on?2:1);m.b+=v*dt*.18;
+ if(m.a>1.25&&!m.on){m.on=1;spark(16,m.x,m.y)}
+ const lv=side(m.a),tip=m.on?'火がつきました！':lv>=3?'焦げてきました。':lv==2?(side(m.b)<2?'こんがり。裏返しましょう。':'両面こんがり。食べごろです。'):lv==1?'色づいてきました。':v<.03?'もう少し火のそばへ。':'じっくり焼いています。';
+ if($('rtip').textContent!=tip)$('rtip').textContent=tip;
+ const ex=W+20,ey=Math.min(H-190,Y+S*.12),an=Math.atan2(ey-m.y,ex-m.x),t=(m.a+m.b)/2,w=S*(.15+.02*clamp(t)),h=S*(.115+.02*clamp(t))*Math.max(.12,Math.abs(1-2*(m.f<1?.5-Math.abs(m.f-.5):0)));
+ g.lineCap='round';g.strokeStyle='#2b1a13';g.lineWidth=S*.019;g.beginPath();g.moveTo(ex,ey);g.lineTo(m.x,m.y);g.stroke();
+ g.strokeStyle='#8a5d3e';g.lineWidth=S*.008;g.beginPath();g.moveTo(ex,ey-S*.004);g.lineTo(m.x,m.y-S*.004);g.stroke();
+ g.save();g.translate(m.x,m.y);g.rotate(an);
+ const q=g.createLinearGradient(0,-h/2,0,h/2);q.addColorStop(0,tone(m.a*.8));q.addColorStop(.6,tone(m.a));q.addColorStop(1,tone(m.a*1.05+.06,.8));
+ g.fillStyle=q;g.beginPath();g.roundRect(-w/2,-h/2,w,h,Math.min(h*.36,w*.3));g.fill();
+ g.save();g.clip();for(let i=0;i<11;i++){g.fillStyle=tone(m.a*1.25+.05);g.globalAlpha=clamp(m.a)*.4;g.beginPath();g.ellipse(Math.sin(i*7.3)*w*.42,Math.cos(i*4.1)*h*.36,w*(.06+.05*(i%3)),h*.09,i,0,TAU);g.fill()}g.restore();
+ g.globalAlpha=1;g.fillStyle=tone(m.b*.9+.1,.9);g.beginPath();g.ellipse(w/2-w*.05,0,w*.075,h*.38,0,0,TAU);g.fill();
+ g.restore();
+ if(m.on){g.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const k=(T*1.2+i/9)%1;glow(m.x+Math.sin(i*5+T*3)*w*.4*(1-k),m.y-k*S*.2,S*.075*(1-k)+2,`rgba(255,${100+90*(1-k)|0},30,.5)`)}g.globalCompositeOperation='source-over'}
+}
+
+const thud=()=>{Snd.thud();buzz('LIGHT')};
+
+// ---- 薪割り
+const today=()=>new Date().toLocaleDateString('sv'),MAXW=24;
+const stock=()=>{const t=today();let dry=0,wet=0;for(const w of rec.wood)w.d<t?dry+=w.n:wet+=w.n;return{dry,wet}};
+function useWood(){const s=stock();if(!s.dry&&!s.wet){$('tip').textContent='「割る」で薪をつくれます。一晩乾くと、よく燃えます。';return}
+ const k=s.dry?'split':'wet',t=today(),i=rec.wood.findIndex(w=>s.dry?w.d<t:w.d>=t),l=addLog(k,mode=='build'?{x:0}:feedPose());if(!l)return;l.own=rec.wood[i].d;if(mode=='build')sel=l;if(!--rec.wood[i].n)rec.wood.splice(i,1);
+ if(k=='wet'){tipHold=4;$('tip').textContent='まだ生木です。けむたいので、明日まで乾かすのがおすすめ。'}save();woodNote()}
+let tipHold=0;
+const woodNote=()=>{const s=stock();document.querySelectorAll('[data-w=split] small').forEach(e=>e.textContent=s.dry?`${s.dry}本`:s.wet?`生木${s.wet}本`:'0本')};
+const newBlock=()=>({c:(R()-.5)*.62,n:R()*9,t:-.45,crack:0,phase:'aim',s:0,ph:R()*6});
+function swing(){const b=chop;if(!b||b.phase!='aim'||b.t<0)return;b.phase='swing';b.s=0;b.at=b.x}
+function hitSparks(b,n){for(let i=0;i<n&&!calm;i++){const a=R()*TAU,v=S*(.3+R()*1.1);sparks.push({x:X+b.at*S*.2,y:Y+S*.2-S*.63,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-S*.25,t:0,m:.35+R()*.6,r:1+R()*1.8})}}
+function impact(b){const err=Math.abs(b.at-b.c),s=stock(),good=err<.13||b.crack>=1;buzz(good?'HEAVY':'MEDIUM');
+ if(good){b.phase='split';b.s=0;b.cut=clamp(b.at*.4+b.c*.6,-.35,.35);Snd.chop(true,rec.use.axe);if(rec.use.axe)hitSparks(b,34);
+  if(s.dry+s.wet<MAXW){const t=today(),w=rec.wood.find(w=>w.d==t);w?w.n+=2:rec.wood.push({d:t,n:2});save();woodNote()}
+  const n=stock();$('ctip').textContent=(err<.045?'芯をとらえた！ 気持ちよく割れました。':'割れました。')+(n.dry+n.wet>=MAXW?' 薪棚はいっぱいです。':` 薪棚に${n.dry+n.wet}本。明日には乾きます。`)}
+ else{b.phase='stuck';b.s=0;b.crack+=.5;Snd.chop(false,rec.use.axe);if(rec.use.axe)hitSparks(b,16);$('ctip').textContent=b.crack>=1?'ひびが広がりました。次で割れます。':'芯を外しました。ひび割れを狙ってください。'}
+ for(let i=0;i<(good?22:9)&&!calm;i++)chips.push({x:(b.at)*S*.16,y:0,vx:(R()-.5)*S*1.3,vy:-S*(.2+R()*.7),t:0,r:1+R()*3.5,a:R()*6,v:(R()-.5)*14})}
+let chips=[];
+function drawAxe(x,y,ang,k,al=1){ // 刃先が原点。柄は右手前へのびる
+ g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(ang);g.scale(k,k);if(Props)Props.draw(g,rec.use.axe?'forged':'plain',rec.use.axe?112:100,clamp(.35+li*.6));else plainAxe();g.restore()}
+function plainAxe(){
+ let q=g.createLinearGradient(0,-58,0,-36);q.addColorStop(0,'#d9b17c');q.addColorStop(.5,'#b98a55');q.addColorStop(1,'#6b4727');
+ g.fillStyle=q;g.beginPath();g.moveTo(-16,-56);g.bezierCurveTo(80,-60,190,-44,300,-56);g.quadraticCurveTo(322,-56,320,-34);g.lineTo(300,-34);g.bezierCurveTo(190,-22,80,-38,-16,-38);g.closePath();g.fill();
+ q=g.createLinearGradient(-26,-70,26,0);q.addColorStop(0,'#8f8a86');q.addColorStop(.55,'#57524f');q.addColorStop(.8,'#6b6561');q.addColorStop(1,'#e9e4dc');
+ g.fillStyle=q;g.beginPath();g.moveTo(-15,-74);g.lineTo(15,-74);g.quadraticCurveTo(16,-46,20,-24);g.quadraticCurveTo(12,-4,0,0);g.quadraticCurveTo(-12,-4,-20,-24);g.quadraticCurveTo(-16,-46,-15,-74);g.fill();
+ g.strokeStyle='rgba(255,170,90,.55)';g.lineWidth=2;g.beginPath();g.moveTo(15,-74);g.quadraticCurveTo(16,-46,20,-24);g.quadraticCurveTo(12,-4,0,0);g.stroke()}
+function post(n,x,y,rad,rim,fr){if(!Logs)return;g.save();g.translate(x,y);Logs.drawPost(g,n,rad,rim,fr);g.restore()}
+function drawChop(dt){
+ const b=chop,sw=S*.62,gy=Y+S*.2,sy=gy-S*.23,w=S*.3,h=S*.4,by=sy+S*.01,ty=by-h;b.t+=dt;b.s+=dt;
+ g.fillStyle='rgba(10,7,8,.5)';g.fillRect(0,0,W,H);front(.5);
+ g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.ellipse(X,gy+S*.03,sw*.62,S*.075,0,0,TAU);g.fill();
+ // 切り株
+ post('stump',X,sy+S*.308,sw*.5,li*.5,.02+li*.05);
+ const bn='block'+(b.n*7|0)%3,rim=li*.62,frl=.045+li*.07;
+ if(b.phase!='split'){g.save();g.translate(X,by-w*.06);g.scale(1,.3);glow(0,0,w*.86,'rgba(0,0,0,.75)');g.restore()}
+ const drop=b.t<0?(b.t/.45)**2:0,yy=by-drop*S*.5,zz=0;
+ if(b.phase!='split'){
+  g.globalAlpha=b.t<0?clamp(1+b.t/.3):1;post(bn,X,yy,w*.5,rim,frl);
+  const cx=X+b.c*w*.5*1.3,cd=.05+b.crack*.32;g.strokeStyle='rgba(24,10,4,.92)';g.lineCap='round';g.lineWidth=2.2+b.crack*2.5;
+  g.beginPath();g.moveTo(cx-w*.03,yy-h-w*.1);g.lineTo(cx+w*.02,yy-h);g.lineTo(cx-w*.01,yy-h+w*.12);g.lineTo(cx+w*.025,yy-h+w*.14+h*cd);g.stroke();g.globalAlpha=1;
+ }else{
+  const p=b.s,f=clamp(p/.55),a=f*f*1.25,al=clamp(1.5-p*1.05);g.globalAlpha=al;
+  for(const k of[-1,1]){g.save();g.translate(X+k*(w*.25+f*S*.17),by+f*f*S*.13);g.rotate(k*a);
+   g.save();g.translate(-k*w*.25,0);g.beginPath();g.rect(k<0?-w:0,-h-w,w,h+w*2);g.clip();post(bn,0,0,w*.5,rim,frl);g.restore();
+   const fw=w*.17*Math.sin(Math.min(1.2,.2+f*1.3));g.save();g.translate(-k*w*.25,0);g.beginPath();g.moveTo(0,-h);for(let i=1;i<=8;i++)g.lineTo(-k*fw*(.85+.3*Math.sin(i*2.7+b.n)),-h+h*i/8);g.lineTo(0,0);g.closePath();g.clip();if(k<0)g.scale(-1,1);g.drawImage(Wood.face,-fw*1.4,-h,fw*1.6,h);
+   const z=g.createLinearGradient(-fw*1.2,0,0,0);z.addColorStop(0,'rgba(20,8,3,.55)');z.addColorStop(.45,'rgba(20,8,3,.12)');z.addColorStop(1,'rgba(255,150,70,.14)');g.fillStyle=z;g.fillRect(-fw*1.4,-h,fw*1.6,h);g.restore();g.restore()}
+  g.globalAlpha=1;if(p>1.5)chop=newBlock()}
+ // 斧
+ const kx=S/520,top=yy-h-w*.03;b.x=Math.sin(b.ph+b.t*1.75)*.62;let ax=b.phase=='aim'?b.x:b.at,ay=top-S*.3,an=-.42;
+ if(b.phase=='swing'){const f=clamp(b.s/.3);if(f<.45){const u=f/.45;ay-=S*.12*u;an-=.35*u}else{const u=((f-.45)/.55)**2;ay=mix(top-S*.42,top+S*.02,u);an=mix(-.77,.04,u)}if(f>=1){impact(b)}}
+ else if(b.phase=='stuck'){const f=smooth(.5,.95,b.s);ay=mix(top+S*.02,top-S*.3,f);an=mix(.04,-.42,f);if(b.s>1){b.phase='aim';b.ph=Math.asin(clamp(b.at/.62,-1,1))-b.t*1.75}}
+ else if(b.phase=='split'){const f=smooth(.45,1.3,b.s);ay=mix(sy-S*.01,top-S*.3,f);an=mix(.06,-.42,f)}
+ if(b.phase=='aim'&&b.t>=0){g.strokeStyle='rgba(255,226,190,.4)';g.lineWidth=1.5;g.setLineDash([3,6]);g.beginPath();g.moveTo(X+ax*w*.65,ay+5);g.lineTo(X+ax*w*.65,top+w*.05);g.stroke();g.setLineDash([])}
+ const old=b.tr||[];if(rec.use.axe&&b.phase=='swing'&&b.s>.12&&!calm)old.forEach((o,i)=>drawAxe(o[0],o[1],o[2],kx,.09+.07*i));b.tr=[...old.slice(-3),[X+ax*w*.65,ay,an]];
+ drawAxe(X+ax*w*.65,ay,an,kx);
+ g.fillStyle='#d8a970';chips=chips.filter(c=>{c.t+=dt;c.vy+=S*2.6*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;if(c.t>.9)return false;g.save();g.translate(X+c.x,top+c.y);g.rotate(c.a+c.v*c.t);g.fillRect(-c.r*1.6,-c.r*.4,c.r*3.2,c.r*.8);g.restore();return true})}
+
+// ---- 道具
+function drawGear(dt){
+ if(rec.use.kettle){const x=X-S*.37,y=Y+S*.17,k=S*.1,w=clamp(.25+li*.9);
+  g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(x-k*.2,y+k*.05,k*1.25,k*.26,0,0,TAU);g.fill();
+  g.save();g.translate(x,y);if(Props)Props.draw(g,'kettle',k*.96,clamp(li*1.05));g.restore();
+  if(R()<dt*2.2)smoke.push({x:x+k*1.4,y:y-k*1.2,t:1.5,k:R()*6,w:1})}
+ if(rec.use.lantern){const x=X+S*.4,y=Y+S*.2,k=S*.075,f=.92+.05*Math.sin(T*7)+.03*Math.sin(T*17);
+  g.globalCompositeOperation='lighter';g.save();g.translate(x,y);g.scale(1,.26);glow(0,0,S*.42,`rgba(255,176,88,${.4*f})`);g.restore();glow(x,y-k*1.7,S*.3,`rgba(255,184,96,${.34*f})`);g.globalCompositeOperation='source-over';
+  g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(x,y+k*.05,k*1.1,k*.24,0,0,TAU);g.fill();
+  g.save();g.translate(x,y);if(Props)Props.draw(g,'lantern',k,clamp(li*.8));g.restore();
+  g.globalCompositeOperation='lighter';glow(x,y-k*1.4,k*1.5,`rgba(255,190,100,${.30*f})`);g.globalCompositeOperation='source-over'}}
+function weather(dt){
+ for(const f of snow){f.y+=dt*.045*f.z*1.6;f.x+=Math.sin(T*.5+f.k)*dt*.012;if(f.y>1){f.y=0;f.x=R()}const x=(f.x%1+1)%1*W,y=f.y*H,n=clamp(1-Math.hypot(x-X,y-Y+S*.3)/(S*.9))*li;g.fillStyle=`rgba(${mix(200,255,n)|0},${mix(212,196,n)|0},${mix(235,140,n)|0},${.25+.5*f.z})`;g.beginPath();g.arc(x,y,.6+f.z*1.3,0,TAU);g.fill()}}
+
+// ---- 毎フレーム
+// 近くの薪どうしを「ひとかたまりの火」とみなす。離した薪には燃え移らず、1本だけ離れると消えていく
+let fireX=0,fireB=0,piles=[],flames=[[0,1,0]];
+function gather(){const a=logs.filter(l=>l.down&&!l.hold).sort((p,q)=>p.x-q.x);piles=[];let c=null;
+ for(const l of a){if(!c||l.x-c.end>.2)piles.push(c={ls:[],end:0});c.ls.push(l);c.end=l.x;l.pile=c}
+ for(const c of piles){let w=0,x=0,al=0,hh=0,nf=0,em=0;for(const l of c.ls){const q=l.lit*WOOD[l.kind].power*smooth(.10,.38,l.life);w+=q;x+=q*l.x;hh+=q*l.h;if(l.life>=.3){al+=l.lit;nf++}else em+=l.lit}
+  const n=c.ls.reduce((s,l)=>s+(l.kind=='twig'?.6:1),0);c.coh=clamp(.32+.26*n,0,1);c.s=clamp(w*c.coh*mix(.8,1.12,built.air),0,1);c.x=w>.0005?x/w:c.ls[0].x;c.h=w>.0005?hh/w:0;c.al=al/Math.max(1,nf);c.e=em;
+  const e=c.ls.map(l=>{const d=dim(l);return l.deep?d.r:lean(l)?d.hl*.3:d.hl*.8});c.w=clamp((Math.max(...c.ls.map((l,i)=>l.x+e[i]))-Math.min(...c.ls.map((l,i)=>l.x-e[i])))/.62,.55,1.5)}
+ piles.sort((p,q)=>q.s-p.s)}
+// 火が落ちて熾火になった薪は、ひびが入り、少しずつ開いて、やがて折れる
+function crackUp(l,dt){
+ const em=slp?slp.u>.30:l.life<.32||(heat<.34&&l.life<.7);l.cuts??=[];
+ if(l.lit>.55&&em){const max=l.kind=='twig'?1:l.deep?2:3,rate=slp?1/(slp.ms*.00011):1/13;
+  if(l.cuts.length<max&&R()<dt*rate*(l.cuts.length?.8:1.3)){let u,k=0;do u=(R()-.5)*.68;while(l.cuts.some(c=>Math.abs(c.u-u)<.2)&&k++<12);if(k<12){l.cuts.push({u,o:0,j:R()*99,v:.6+R()*.8});l.cuts.sort((a,b)=>a.u-b.u);if(!slp){Snd.ember(false);spark(2,X+(l.x+u*.3)*S,Y-l.h*S,.5)}}}
+  for(const c of l.cuts){const p=c.o;c.o=Math.min(1,c.o+dt*c.v*(slp?.035:.075)*(.35+c.o));c.o=Math.max(c.o,.03);
+   if(p<.55&&c.o>=.55){l.fl=1;if(!slp){Snd.ember(true);spark(7,X+(l.x+c.u*.3)*S,Y-l.h*S,.6)}
+    if(lean(l)){l.ta=(R()-.5)*.1;l.x*=.8;l.z=null;place(l)}}}} // 立てかけた薪は、折れると倒れる
+ l.fl=Math.max(0,(l.fl||0)-dt*.5);l.brk=l.cuts.reduce((a,c)=>a+c.o,0)/3}
+function step(dt){
+ tipHold-=dt;const hold=mode!='feed';
+ settle(dt);analyse();const b=built,bl=mode=='build';if(bl)buildUI(dt);gather();
+ for(const l of logs){const w=WOOD[l.kind];if(!l.down||bl||l.hold||!l.pile)continue;const c=l.pile,alone=c.ls.length==1&&logs.length>1;
+  if(alone&&(c.s<.5||Math.abs(l.x)>.12))l.lit=Math.max(0,l.lit-dt/(isEmber(l)?600:20));
+  else if(!isEmber(l)&&c.e>.3)l.lit=clamp(l.lit+dt*w.light*(.018*Math.min(c.e,2.5)+gust*.12+Math.min(c.s,.75)*.05));
+  else if(c.s>.004||gust>.05)l.lit=clamp(l.lit+dt*(.55+.4*b.light)*(w.light*(Math.min(c.s,.75)*.038+(Math.abs(l.x)<.25&&c.s>.004?gust*.10:0))+.0042*clamp(c.s*9)));
+  if(slp&&l.lit<.9)l.lit+=dt/90;
+  if(!hold)l.life-=dt/w.sec*b.rate*l.lit*(1+gust*.5)*(l.life<.3?.17:1);if(!hold&&l.kind!='twig'&&l.lit>.2)l.life=Math.max(l.life,.10);crackUp(l,dt)}
+ logs=logs.filter(l=>l.life>.03);if(sel&&!logs.includes(sel)){sel=null;drag=null}$('fturn').disabled=!sel;
+ const top=piles[0],S0=top?top.s:0;let goal=0;
+ if(!bl&&S0>.004){goal=clamp(S0+.35*piles.slice(1).reduce((a,c)=>a+c.s,0),0,1);if(hold)goal=Math.max(goal,.66*top.coh*smooth(.12,.8,top.al));goal=Math.max(goal,(.062+S0*.5)*clamp((Math.max(...top.ls.map(l=>l.life))-.14)/.18))}
+ const gr=smooth(.06,.52,heat),grow=mix(.15,1,gr);flames=piles.filter(c=>c.s>.004).slice(0,3).map(c=>[c.x,grow*(piles.filter(q=>q.s>.004).length>1?mix(.45,.72,c.s/S0)*c.w/built.wid:1),mix(.45,1,c.s/S0),Math.max(gr,heat>.5?1:0)]);if(bl||!flames.length)flames=[[0,1,0]];else{fireB+=(clamp(top.h*.55,0,.16)-fireB)*Math.min(1,dt*.8);fireX+=(piles.reduce((a,c)=>a+c.x*c.s,0)/piles.reduce((a,c)=>a+c.s,1e-6)-fireX)*Math.min(1,dt*1.6)}
+ if(slp)goal=mix(Math.min(goal,.62),0,smooth(.12,.55,slp.u));
+ goal+=boost*(S0>.02?1:.25);boost=Math.max(0,boost-dt*.07);
+ heat+=(goal-heat)*dt*(goal>heat?.55+boost*2:goal<.02?1.2:.3);
+ ember=Math.max(slp?(rec.slp.keep?.34:.16*(1-slp.u)):logs.some(isEmber)?.40:.16,ember+(heat>ember?(heat-ember)*dt*.5:-dt/170));
+ gust=Math.max(0,gust-dt*.55);flare=Math.max(0,flare-dt*.7);
+ if(R()<dt*(1+heat*7+gust*14))spark(1);
+ if(Snd.tick(dt,bl?0:heat+flare*.3,gust))spark(7);else if(!Snd.on&&R()<dt*(.1+heat*.3)&&!slp&&!bl)spark(6);
+ if(logs.some(l=>l.kind=='wet'&&l.lit>.05)&&R()<dt*3&&smoke.length<14)smoke.push({x:X+(R()-.5)*S*.2,y:Y-S*.2,t:0,k:R()*6});
+ if(heat<.2&&R()<dt*1.1&&smoke.length<8)smoke.push({x:X+fireX*S+(R()-.5)*S*.1,y:Y-S*.12,t:0,k:R()*6});
+ const st=heat>.6?'よく燃えています':heat>.3?'おだやかな火です':heat>.12?'小さな火です':'熾火が光っています';
+ if(st!=stateText){stateText=st;$('state').textContent=st;
+  $('wtip').textContent=heat<=.12&&logs.some(isEmber)?'熾火の時間です。薪をくべると、また燃えます。':'火は消えません。しばらくすると文字も消えます。';
+  if(tipHold<=0)$('tip').textContent=heat<=.12?'熾火に小枝や薪をのせると、また燃えます。':heat<=.3?'薪をくべるころです。':'薪は指で動かせます。弱まったら、くべてください。'}
+}
+function draw(dt){
+ const n=Wood.ns(T*7,1)*.5+Wood.ns(T*17,5)*.3+Wood.ns(T*2.2,9)*.2;
+ li=clamp((heat*1.02+flare*.35+gust*.12)*(.68+.62*n)+ember*.09,0,1.5);
+ if(fire&&!(slp&&slp.done))fire.step(calm?dt*.45:dt,clamp((heat+flare*.22)*mix(1,built.tall,smooth(.15,.4,heat)),0,1.45),gust,rec.use.color?1:0,built.wid,flames);
+ g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.imageSmoothingQuality='low';
+ // 景色は夜の暗さに落とし、火の光は中心から離れるほど闇に沈める
+ if(amb){g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=(rec.loc==1?.62:rec.loc==2?.50:.52)*(slp?mix(1,.30,smooth(.2,1,slp.u)):1);g.drawImage(amb,0,0,W,H);g.globalAlpha=1;if(!rise)stars(dt);
+  g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,li*.82);g.drawImage(lit,0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  const v=g.createRadialGradient(X,Y-S*.05,S*.30,X,Y-S*.05,S*1.15);v.addColorStop(0,'rgba(3,3,7,0)');v.addColorStop(.45,'rgba(3,3,7,.30)');v.addColorStop(1,`rgba(3,3,7,${rec.loc==1?.38:.52})`);g.fillStyle=v;g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter'}
+ else{g.fillStyle='#14100f';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter'}
+ glow(X+fireX*S,Y-S*.28,S*1.05,`rgba(200,82,26,${li*.13})`);
+ g.save();g.translate(X,Y-S*.01);g.scale(1,.26);glow(0,0,S*.33,`rgba(255,78,18,${clamp(ember*.7+gust*.5)})`);g.restore();
+ g.globalCompositeOperation='source-over';
+ if(logs.length){g.save();g.translate(X,Y+S*.02);g.scale(1,.2);glow(0,0,S*.4,'rgba(0,0,0,.6)');g.restore()}
+ const fr=l=>lean(l)?l.z:l.deep||!l.z;for(const l of logs)if(!fr(l))drawLog(l);
+ if(mode!='build')flame();for(const l of logs)if(fr(l))drawLog(l);
+ if(mode!='build')front(.34);
+ if(rise)stars(dt);
+ if(plank){const b=plank.t>2.3;drawPlank(dt);if(b)front(.42)}
+ particles(dt);if(snow.length)weather(dt);drawGear(dt);
+ if(mode=='chop'&&!roast&&!good){chop??=newBlock();drawChop(dt);if(rec.use.axe)particles(0)}
+ if(roast)drawRoast(dt)}
+let warmT=0;
+function loop(now){
+ if(slp&&nightTick(now)){return}
+ const dt=Math.min(.05,(now-last)/1000||0);last=now;T+=dt*(calm?.35:1);
+ step(dt);draw(dt);idle+=dt;if(Logs&&Logs.warm.length&&now-warmT>140){warmT=now;Logs.warm.shift()()}
+ app.classList.toggle('quiet',(mode=='watch'&&!roast&&!good&&idle>7)||!!slp);
+ for(const b of document.querySelectorAll('[data-w]'))b.disabled=fresh()+queue.length>=MAXL;$('gburn').disabled=!!plank;
+ requestAnimationFrame(loop)}
+
+// ---- 操作
+$('woods').innerHTML=Object.entries(WOOD).filter(([k])=>k!='wet').map(([k,w])=>`<button data-w="${k}" id="w-${k}">${w.name}<small>${w.note}</small></button>`).join('')+'<button id="fturn">向き<small>選んだ薪</small></button><button id="blow">息を吹く<small>強める</small></button>';
+$('woods').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='blow'){gust=1;spark(14);Snd.blow()}else if(b.dataset.w=='split')useWood();else if(b.id=='fturn')turnLog();else{const l=addLog(b.dataset.w,feedPose());if(l){sel=l;selT=T+4}}};
+document.querySelector('nav').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
+function setMode(m,keep){mode=m;PL.Night?.keepAwake({on:m=='watch'}).catch(()=>{});sel=null;drag=null;
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.m==m);
+ panels();
+ if(!keep&&m!='feed'&&m!='build'&&!logs.some(isEmber))while(logs.length<3)addLog('cedar',{lit:.3,...feedPose()})};
+$('say').onsubmit=e=>{e.preventDefault();const t=$('words').value.trim();if(!t||plank)return;
+ plank=makePlank(t);$('words').value='';$('words').blur();$('burn').disabled=true};
+const setSound=on=>{$('snd').setAttribute('aria-pressed',on);$('mute').textContent=on?'音を消す':'音をつける';Snd.toggle(on)};
+// 音が消えているときは、つけてから設定を開く
+$('snd').onclick=()=>{if(!Snd.on)setSound(true);open('mix')};
+$('mute').onclick=()=>setSound(!Snd.on);
+const vols=()=>{for(const k of['fire','amb']){$('v-'+k).value=rec.vol[k];$('o-'+k).textContent=rec.vol[k]||'なし'}$('l-amb').textContent='まわりの音（'+['虫の声','波の音','風の音'][rec.loc]+'）'};
+rec.vol={fire:70,amb:70,...rec.vol};Snd.setVol(rec.vol);
+for(const k of['fire','amb'])$('v-'+k).oninput=e=>{rec.vol[k]=+e.target.value;if(!Snd.on)setSound(true);Snd.setVol(rec.vol);vols();save()};
+$('swing').onclick=swing;cv.addEventListener('pointerdown',()=>{if(mode=='chop'&&!roast&&!good)swing()});
+
+// ---- キャンプ場と道具の売り場
+const LOCS=[{id:'forest',name:'森',note:'虫の声',price:0},{id:'lake',name:'湖畔',note:'月と波の音',price:200},{id:'snow',name:'雪原',note:'風と粉雪',price:200}];
+const GEAR=[{id:'lantern',name:'ランタン',note:'手元をあたたかく照らします',price:110},{id:'kettle',name:'ケトル',note:'焚き火のそばで湯気が立ちます',price:110},{id:'axe',name:'鍛造の斧',note:'波紋の広い刃。火花が散り、重く低い音で割れます',price:110},{id:'color',name:'炎色の松ぼっくり',note:'炎が青緑にゆらめきます',price:80}];
+// FREE=true のあいだは、すべて無料で使える（値段は表示しない）
+const FREE=true,PACK=550,has=x=>FREE||!x.price||rec.own[x.id];let thumbs;
+function sample(c,id){const keep=[g,X,Y,S,li,rec.use];g=c.getContext('2d');g.fillStyle='#120d0d';g.fillRect(0,0,152,152);glow(76,110,110,'rgba(190,88,34,.42)');rec.use={[id]:1};li=.8;
+ try{if(id=='lantern'){S=520;X=76-S*.4;Y=134-S*.2;drawGear(0)}else if(id=='kettle'){S=430;X=68+S*.37;Y=122-S*.17;drawGear(0)}else if(id=='axe')drawAxe(56,118,-.32,.8);
+ else if(fire){fire.step(0,.6,0,1,1);g.drawImage(fire.c,76-91,140-242,182,260)}}finally{[g,X,Y,S,li,rec.use]=keep}}
+function shop(){
+ if(!thumbs&&scene)thumbs=LOCS.map((_,i)=>scene(150,158,2,75,118,118,i));
+ $('locs').innerHTML=LOCS.map((l,i)=>`<button data-l="${i}" aria-pressed="${rec.loc==i}"><canvas width="300" height="316"></canvas><span>${l.name}<small>${rec.loc==i?'いまここ':has(l)?l.note:'¥'+l.price}</small></span></button>`).join('');
+ document.querySelectorAll('#locs canvas').forEach((c,i)=>{const o=c.getContext('2d');if(!thumbs)return;o.drawImage(thumbs[i][0],0,0,300,316);o.globalCompositeOperation='lighter';o.drawImage(thumbs[i][1],0,0,300,316);o.globalCompositeOperation='source-over';if(fire)o.drawImage(fire.c,150-140,236-372,280,400)});
+ $('gears').innerHTML=GEAR.map(x=>`<div class="gear"><canvas width="152" height="152"></canvas><span>${x.name}<small>${x.note}</small></span><button data-g="${x.id}" ${has(x)?`aria-pressed="${!!rec.use[x.id]}"`:'class="buy"'}>${has(x)?rec.use[x.id]?'使用中':'使う':'¥'+x.price}</button></div>`).join('');
+ document.querySelectorAll('#gears canvas').forEach((c,i)=>sample(c,GEAR[i].id));
+ const rest=[...LOCS,...GEAR].filter(x=>!has(x));$('all').hidden=rest.length<3;$('all').textContent=`ぜんぶ入り ¥${PACK}`}
+$('locs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=LOCS[+b.dataset.l];rec.own[l.id]=1;rec.loc=+b.dataset.l;save();scenery();Snd.setLoc(rec.loc);shop()};
+$('gears').onclick=e=>{const id=e.target.dataset.g;if(!id)return;if(!rec.own[id]){rec.own[id]=1;rec.use[id]=1}else rec.use[id]=rec.use[id]?0:1;save();shop()};
+$('all').onclick=()=>{for(const x of[...LOCS,...GEAR])rec.own[x.id]=1;for(const x of GEAR)if(x.id!='color')rec.use[x.id]=1;save();shop()};
+
+// ---- 薪組みの操作
+$('tray').innerHTML=Object.entries(WOOD).filter(([k])=>k!='wet').map(([k,w])=>`<button data-w="${k}">${w.name}<small>${w.note}</small></button>`).join('');
+$('tray').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w=='split'){const s=stock();if(s.dry+s.wet)useWood();else pop('割り薪がありません','「割る」でつくると、明日から使えます。');return}
+ const l=addLog(b.dataset.w,{x:(R()-.5)*.1,ta:(R()-.5)*.04});if(l)sel=l};
+const poseOf=l=>l.deep?3:l.ta>.5?1:l.ta<-.5?2:0;
+$('turn').onclick=()=>turnLog();
+function turnLog(){if(!sel)return;selT=T+4;const p=POSE[(poseOf(sel)+1)%4];sel.ta=p.ta;sel.deep=p.deep;sel.z=null;if(sel.deep)sel.a=0;if(lean(sel))sel.x=(p.ta>0?-1:1)*clamp(Math.abs(sel.x),.11,.2);logs=logs.filter(l=>l!=sel);place(sel);logs.push(sel);sel.h+=.16;sel.v=0};
+$('takeout').onclick=()=>{if(!sel)return;giveBack(sel);logs=logs.filter(l=>l!=sel);sel=logs[logs.length-1]||null};
+$('auto').onclick=()=>$('plans').hidden?autoBuild():showPlans(false);$('plans').onclick=e=>{const b=e.target.closest('button');if(b)autoBuild(b.dataset.p)};$('ignite').onclick=ignite;$('rebuild').onclick=startBuild;
+cv.addEventListener('pointerdown',e=>{if((mode!='build'&&mode!='feed')||roast||good)return;const x=(e.offsetX-X)/S,h=(Y-e.offsetY)/S;let b=.13,f=null;
+ for(const l of logs){const d=dim(l),q=l.deep?0:clamp((x-l.x)*Math.cos(l.a)+(h-l.h)*Math.sin(l.a),-d.hl,d.hl),k=Math.hypot(x-l.x-q*Math.cos(l.a),h-l.h-q*Math.sin(l.a))-d.r;if(k<=b){b=k;f=l}}
+ if(f){sel=f;selT=T+4;drag={l:f,dx:f.x-x,dh:f.h-h,m:0};cv.setPointerCapture?.(e.pointerId)}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const x=(e.offsetX-X)/S+drag.dx,h=(Y-e.offsetY)/S+drag.dh;if(!drag.m&&Math.hypot(x-drag.l.x,h-drag.l.h)<.025)return;drag.m=1;const l=drag.l;l.hold=true;l.x=clamp(x,-.34,.34);l.h=clamp(h,.03,1.1);l.v=0});
+const drop=()=>{if(!drag)return;const l=drag.l;if(drag.m){l.hold=false;logs=logs.filter(k=>k!=l);l.z=null;place(l);logs.push(l);l.h=Math.max(l.h,rest(l,logs.filter(k=>k!=l)).h)}drag=null};
+cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+
+// ---- おやすみモード（実際の時刻で進むので、描画が止まってもずれない）
+rec.slp={min:30,rot:0,snd:true,keep:1,...rec.slp};let lock=null,nt=0;
+function sleepUI(){for(const[id,k]of[['s-min','min'],['s-rot','rot'],['s-keep','keep']])for(const b of $(id).children){b.setAttribute('aria-pressed',+b.dataset.v==rec.slp[k]);b.onclick=()=>{rec.slp[k]=+b.dataset.v;save();sleepUI()}}$('s-snd').checked=rec.slp.snd;$('s-snd').onchange=e=>{rec.slp.snd=e.target.checked;save()}}
+const wake=async()=>{if(PL.Night)return PL.Night.keepAwake({on:true}).catch(()=>{});try{lock=await navigator.wakeLock?.request('screen')}catch{}};
+const unwake=()=>{lock?.release?.();lock=null;PL.Night?.keepAwake({on:mode=='watch'&&!slp}).catch(()=>{})};
+$('b-sleep').onclick=()=>open('sleep');
+$('s-go').onclick=()=>{shut();setMode('watch');slp={from:Date.now(),ms:rec.slp.min*6e4,u:0,done:false};setSound(rec.slp.snd);Snd.night(1,1);wake();$('night').hidden=false;$('pop').classList.remove('on');turnScreen(rec.slp.rot);resize();nightTouch()};
+function nightTouch(){if(slp.done)$('nleft').textContent=rec.slp.keep?'熾火が、しずかに残っています。':'火は、しずかに眠りました。';$('nui').classList.add('on');clearTimeout(nt);nt=setTimeout(()=>$('nui').classList.remove('on'),4500)}
+function nightTick(now){const s=slp;s.u=clamp((Date.now()-s.from)/s.ms);
+ if(!s.done){const m=Math.ceil(s.ms*(1-s.u)/6e4);$('nleft').textContent=rec.slp.keep?`あと${m}分で音が消え、熾火だけが残ります`:`あと${m}分で、火がしずかに消えます`;$('dark').style.opacity=rec.slp.keep?.22*smooth(.4,1,s.u):.25*smooth(0,.12,s.u)+.75*smooth(.3,1,s.u);
+  if(!s.st||now-s.st>900){s.st=now;Snd.night(1,1-smooth(.45,1,s.u))}
+  if(s.u>=1){s.done=true;Snd.toggle(false);if(!rec.slp.keep){PL.Night?.keepAwake({on:false}).catch(()=>{});lock?.release?.();lock=null}$('nui').classList.remove('on')}}
+ if(s.done&&!rec.slp.keep){setTimeout(()=>requestAnimationFrame(loop),900);return true}
+ // 熾火だけになったら、電池と発熱をおさえるため、ゆっくり描く
+ if(s.done&&now-last<130){setTimeout(()=>requestAnimationFrame(loop),110);return true}
+ if(now-last<30){requestAnimationFrame(loop);return true}return false}
+$('nmore').onclick=()=>{const s=slp,left=s.done?0:s.ms*(1-s.u);if(s.done){s.done=false;setSound(rec.slp.snd);wake()}const all=Math.max(s.ms,left+9e5);s.ms=all;s.from=Date.now()-(all-left-9e5);nightTouch()};
+$('nend').onclick=()=>{slp=null;clearTimeout(nt);$('nui').classList.remove('on');$('night').hidden=true;$('dark').style.opacity=0;unwake();Snd.night(0,1);setSound(Snd.on);turnScreen(0);resize();heat=Math.max(heat,.12);ember=Math.max(ember,.5)};
+addEventListener('resize',()=>{if(slp)turnScreen(rec.slp.rot)});
+document.addEventListener('visibilitychange',()=>{if(slp&&(!slp.done||rec.slp.keep)&&!document.hidden)wake();Snd.pause(document.hidden);if(document.hidden)book()});
+book();
+
+// ---- お知らせ
+function push(){const s=stock(),n=rec.nt,a=[];
+ if(n.wood)a.push(['薪が乾きました',`昨日割った薪${s.wet||6}本が、よく燃えるころです。`]);if(n.ember)a.push(['熾火がまだ赤く残っています','息を吹けば、すぐに火が起きます。']);
+ a.push(['火をおこす時間です',['今夜は風がおだやかです。','今日の分を、燃やしにきませんか。','5分だけ、火のそばで。'][new Date().getDate()%3]]);if(n.away)a.push(['薪棚はそのままです','気が向いた夜に、どうぞ。']);
+ const m=a[pi++%a.length],b=document.createElement('b');b.textContent=m[0];$('push').replaceChildren(b,m[1]);$('push').style.opacity=n.on?1:.45}
+let pi=0,pt=0;
+for(const k of['on','time','wood','ember','away']){const e=$('n-'+k);e[k=='time'?'value':'checked']=rec.nt[k];e.onchange=async()=>{rec.nt[k]=k=='time'?e.value||'21:00':e.checked;
+ if(k=='on'&&e.checked&&PL.LocalNotifications){let ok=false;try{ok=(await PL.LocalNotifications.requestPermissions()).display=='granted'}catch{}if(!ok){rec.nt.on=e.checked=false;$('nnote').textContent='通知が許可されていません。iPhoneの「設定」→「通知」→「薪と炎」で許可してください。'}}
+ save();pi=0;push();book()}}
+if(APP)$('nnote').textContent='このiPhoneの中だけで予約します。情報が外に送られることはありません。';
+// 次の1週間は毎晩、そのあとは（選んでいれば）週に1回だけ予約する。開くたびに組み直す
+async function book(){const LN=PL.LocalNotifications;if(!LN)return;try{const old=(await LN.getPending()).notifications;if(old.length)await LN.cancel({notifications:old.map(n=>({id:n.id}))});
+  const n=rec.nt;if(!n.on)return;if((await LN.checkPermissions()).display!='granted')return;const[h,m]=n.time.split(':').map(Number),s=stock(),list=[];
+  const day=(d,title,body)=>{const at=new Date();at.setDate(at.getDate()+d);at.setHours(h,m,0,0);list.push({id:100+d,title,body,schedule:{at,allowWhileIdle:true}})};
+  if(n.wood&&s.wet)day(1,'薪が乾きました',`昨日割った薪${s.wet}本が、よく燃えるころです。`);else if(n.ember)day(1,'熾火がまだ赤く残っています','薪をのせれば、また火が起きます。');else day(1,'火をおこす時間です','5分だけ、火のそばで。');
+  const T=['今日の分を、燃やしにきませんか。','5分だけ、火のそばで。','薪を組むところから、ゆっくりどうぞ。'];for(let d=2;d<7;d++)day(d,'火をおこす時間です',T[d%3]);
+  if(n.away)for(const d of[13,20,27])day(d,'薪棚はそのままです','気が向いた夜に、どうぞ。');await LN.schedule({notifications:list})}catch{}}
+const open=id=>{$(id).hidden=false;if(id=='shop')shop();else if(id=='mix')vols();else if(id=='sleep')sleepUI();else{pi=0;push();clearInterval(pt);pt=setInterval(push,3500)}$(id).querySelector('[data-close]').focus()};
+const shut=()=>{$('shop').hidden=$('bell').hidden=$('mix').hidden=$('sleep').hidden=$('sos').hidden=true;clearInterval(pt)};
+$('b-shop').onclick=()=>open('shop');$('b-bell').onclick=()=>open('bell');
+for(const k of['shop','bell','mix','sleep','sos'])$(k).onclick=e=>{if(e.target.id==k||'close'in e.target.dataset)shut()};
+addEventListener('keydown',e=>{if(e.key=='Escape')shut()});
+for(const x of['pointerdown','keydown','focusin'])addEventListener(x,()=>{idle=0;if(slp)nightTouch()});
+const ro=new ResizeObserver(resize);ro.observe(app);resize();
+startBuild();
+if(rec.loc)Snd.setLoc(rec.loc);
+{const t=today();if(rec.last!=t){const gap=rec.last?Math.round((new Date(t)-new Date(rec.last))/864e5):0;rec.days++;rec.last=t;save();const s=stock();
+ if(gap)setTimeout(()=>pop(`${rec.days}日目の夜`,(gap==1?'昨夜の熾火が、まだ赤く残っていました。':'おかえりなさい。熾火から、また火をおこします。')+(s.dry?` 割った薪が${s.dry}本、乾いています。`:''),7000),900)}}
+woodNote();
+document.fonts?.load('600 30px "Klee One"','焚き火').catch(()=>{});
+save();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
