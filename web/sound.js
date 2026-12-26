@@ -17,22 +17,36 @@ function place(l){return buf(12,2,(d,n,c)=>{const s=SR();
  else if(l==1){const a=lp(700),b=lp(170),g=lp(2400),sl=lp(2);for(let i=0;i<n;i++){const t=i/s,x=R()*2-1,z=(p,o)=>Math.pow(Math.max(0,Math.sin(6.2832*(t/p+o+c*.07))),3);const e=z(4,0)+.7*z(3,.4)+.5*z(6,.1);d[i]=(a(x)-b(x))*(.05+.34*e)*(1+sl(R()*2-1)*25)+(g(x)-a(x))*.05*e*e}}
  else{const a=reson(330,3),b=reson(560,5),sl=lp(.25),s2=lp(.6);for(let i=0;i<n;i++){const x=R()*2-1,e=Math.max(.1,1+sl(R()*2-1)*110);d[i]=a(x)*.4*e+b(x)*.12*e*Math.max(0,1+s2(R()*2-1)*70)}}
  loopFix(d,n)})}
-function init(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac=new(self.AudioContext||self.webkitAudioContext)();master=ac.createGain();master.gain.value=0;const cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=3;master.connect(cp).connect(ac.destination);
- dry=ac.createGain();dry.connect(master);const cv=ac.createConvolver();cv.buffer=buf(1.1,2,(d,n)=>{const l=lp(2200);for(let i=0;i<n;i++)d[i]=l(R()*2-1)*Math.exp(-i/SR()*5.5)*(i<SR()*.012?0:1);for(let k=0;k<7;k++)d[SR()*(.02+R()*.16)|0]+=(R()-.5)*1.1});wet=ac.createGain();wet.gain.value=.16;dry.connect(wet).connect(cv).connect(master);
- const s=ac.createBufferSource();s.buffer=fireBed();s.loop=true;s.loopEnd=8.6;bed=ac.createGain();bed.gain.value=0;bedV=ac.createGain();crkV=ac.createGain();s.connect(bed).connect(bedV).connect(master);crkV.connect(dry);s.start();
- for(let i=0;i<34;i++)cr.push(crackle(false));for(let i=0;i<8;i++)cr.push(crackle(true));amb=ac.createGain();amb.connect(master);applyVol(0);setLoc(loc)}
+// iPhoneでは、消音スイッチや着信で音の出口が止められ、そのまま戻らないことがある。
+// ・再生用アプリとして名乗る（消音スイッチの対象から外れる）
+// ・ほぼ無音の音声をずっと流して、その状態を保つ
+// ・1秒ごとに見張り、止まっていたら起こす。起きなければ出口ごと作り直す
+const cache={},memo=(k,f)=>cache[k]??=f();let keep=null,hid=false,lastT=-1,bad=0,tries=0;
+const claim=()=>{try{if(navigator.audioSession&&navigator.audioSession.type!='playback')navigator.audioSession.type='playback'}catch{}};
+function keeper(){if(keep)return keep;const n=8000*2,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,16000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);for(let i=0;i<n;i++)b.setInt16(44+i*2,i%2,true);
+ keep=new Audio(URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'})));keep.loop=true;keep.setAttribute('playsinline','');return keep}
+function revive(){if(!on||hid)return;claim();const k=keeper();if(k.paused)k.play().catch(()=>{});if(ac&&ac.state!='running')ac.resume().catch(()=>{})}
+function rebuild(){const o=ac;ac=null;ambSrc=null;try{o&&o.close().catch(()=>{})}catch{}init();ac.resume().catch(()=>{});master.gain.setTargetAtTime(on?1.5*fadeK:0,ac.currentTime,.2);lastT=-1;bad=0}
+setInterval(()=>{if(!on||hid||!ac){lastT=-1;bad=0;return}const t=ac.currentTime,ok=ac.state=='running'&&t>lastT;lastT=t;if(ok&&!keep?.paused){bad=0;tries=0;return}bad++;revive();if(!ok&&bad>=3+tries*4&&tries<6){tries++;rebuild()}},1000);
+for(const e of['pointerdown','focus','pageshow'])addEventListener(e,()=>{tries=0;revive()});
+function init(){claim();ac=new(self.AudioContext||self.webkitAudioContext)();master=ac.createGain();master.gain.value=0;const cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=3;master.connect(cp).connect(ac.destination);
+ dry=ac.createGain();dry.connect(master);const cv=ac.createConvolver();cv.buffer=memo('rv',()=>buf(1.1,2,(d,n)=>{const l=lp(2200);for(let i=0;i<n;i++)d[i]=l(R()*2-1)*Math.exp(-i/SR()*5.5)*(i<SR()*.012?0:1);for(let k=0;k<7;k++)d[SR()*(.02+R()*.16)|0]+=(R()-.5)*1.1}));wet=ac.createGain();wet.gain.value=.16;dry.connect(wet).connect(cv).connect(master);
+ const s=ac.createBufferSource();s.buffer=memo('bed',fireBed);s.loop=true;s.loopEnd=8.6;bed=ac.createGain();bed.gain.value=0;bedV=ac.createGain();crkV=ac.createGain();s.connect(bed).connect(bedV).connect(master);crkV.connect(dry);s.start();
+ if(!cr.length){for(let i=0;i<34;i++)cr.push(crackle(false));for(let i=0;i<8;i++)cr.push(crackle(true))}amb=ac.createGain();amb.connect(master);applyVol(0);setLoc(loc)}
 // 音量は0〜100。70が標準で、100で約2倍
 function applyVol(t=.08){if(!ac)return;const k=v=>(v/70)**2,c=ac.currentTime;for(const[n,v]of[[bedV,k(vol.fire)],[crkV,k(vol.fire)],[amb,.8*k(vol.amb)]])t?n.gain.setTargetAtTime(v,c,t):n.gain.value=v}
-function setLoc(l){loc=l;if(!ac)return;const old=ambSrc,g=ac.createGain(),s=ac.createBufferSource(),t=ac.currentTime;s.buffer=place(l);s.loop=true;s.loopEnd=11.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.5);s.connect(g).connect(amb);s.start();ambSrc={s,g};if(old){old.g.gain.setTargetAtTime(0,t,.4);old.s.stop(t+2)}}
-function play(b,vol,pan=0,rate=1,when=0,to=dry){if(!on)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;g.connect(p).connect(to)}else g.connect(to);s.start(ac.currentTime+when)}
+function setLoc(l){loc=l;if(!ac)return;const old=ambSrc,g=ac.createGain(),s=ac.createBufferSource(),t=ac.currentTime;s.buffer=memo('p'+l,()=>place(l));s.loop=true;s.loopEnd=11.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.5);s.connect(g).connect(amb);s.start();ambSrc={s,g};if(old){old.g.gain.setTargetAtTime(0,t,.4);old.s.stop(t+2)}}
+function play(b,vol,pan=0,rate=1,when=0,to=dry){if(!on||!ac)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;g.connect(p).connect(to)}else g.connect(to);s.start(ac.currentTime+when)}
 const hit=(sec,ch)=>on&&play(buf(sec,1,ch),1);
 return{get on(){return on},get out(){return[ac,master]},
- toggle(v){on=v;if(v&&!ac)init();if(ac){ac.resume();master.gain.setTargetAtTime(v?1.5*fadeK:0,ac.currentTime,.2)}},
+ // 「音をつける」では出口を作り直す（鳴っているはずなのに聞こえない、を必ず直せるように）
+ toggle(v){const was=on;on=v;tries=0;if(v){if(!ac)init();else if(!was)return rebuild(),revive();revive()}else keep?.pause();if(ac){if(v)ac.resume().catch(()=>{});master.gain.setTargetAtTime(v?1.5*fadeK:0,ac.currentTime,.2)}if(!v)setTimeout(()=>{if(!on&&ac)ac.suspend().catch(()=>{})},1500)},
  // おやすみ用：calm=1で突然の音をなくし、fadeで全体をゆっくり小さくする
  night(calm,fade){calmK=calm;fadeK=fade;if(ac)master.gain.setTargetAtTime(on?1.5*fade:0,ac.currentTime,.6)},
- pause(h){if(ac&&on)h?ac.suspend():ac.resume()},
+ pause(h){hid=h;if(!on||!ac)return;if(h){keep?.pause();ac.suspend().catch(()=>{})}else revive()},
  setLoc,setVol(v){Object.assign(vol,v);applyVol()},get gains(){return[bedV,crkV,amb].map(n=>n.gain.value)},
- tick(dt,heat,gust){if(!on)return 0;bed.gain.setTargetAtTime(.05+heat*.42+gust*.5,ac.currentTime,.12);
+ tick(dt,heat,gust){if(!on||!ac||ac.state!='running')return 0;bed.gain.setTargetAtTime(.05+heat*.42+gust*.5,ac.currentTime,.12);
   storm=Math.max(0,storm-dt*1.6);if(!calmK&&R()<dt*.28*(.4+heat))storm=1;let pops=0;const rate=(1.2+heat*9)*(1+storm*5)*(1-.45*calmK);let n=rate*dt;while(R()<n--){const v=Math.min(1,.035/Math.pow(R()+.012,.85));play(cr[R()*34|0],calmK?Math.min(v,.22)*.5:v*.55,(R()-.5)*1.1,.7+R()*.8,R()*dt,crkV)}
   if(!calmK&&R()<dt*(.1+heat*.34)){pops=1;play(cr[34+(R()*8|0)],.3+R()*.6,(R()-.5)*.7,.8+R()*.6,0,crkV);for(let i=0;i<5;i++)play(cr[R()*34|0],R()*.35,(R()-.5),.8+R(),.02+R()*.22,crkV)}return pops},
  thud(){hit(.4,(d,n)=>{const a=reson(120,2),b=reson(410,3);for(let i=0;i<n;i++){const x=(R()*2-1)*Math.exp(-i/SR()/.012);d[i]=a(x)*5+b(x)*2}norm(d,.6)})},

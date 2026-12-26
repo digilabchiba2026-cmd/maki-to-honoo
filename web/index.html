@@ -34,6 +34,7 @@ h1{font:600 min(20px,4.9vw)/1.2 "Klee One","Hiragino Maru Gothic ProN",serif;mar
 #snd .off{stroke:var(--fire)}#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
 #c{touch-action:none}
 #pop{position:absolute;top:calc(86px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));max-width:calc(100% - 190px);padding:10px 16px;border-radius:14px;background:var(--panel);font-size:14px;opacity:0;transition:opacity .5s;pointer-events:none}
+.bright header,.bright #wtip,.bright #tip{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.9)}.bright #state,.bright #wtip,.bright #tip{color:var(--ink)}
 #pop.on{opacity:1}#pop b{display:block;font-size:20px;white-space:nowrap;line-height:1.3;color:#ffc58a}
 #wipe{min-height:44px;border:0;background:none;padding:0 6px;color:var(--dim);font-size:14px;text-decoration:underline}
 .row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -109,7 +110,7 @@ nav [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
 </style>
 <div class="sheet" id="shop" hidden><div role="dialog" aria-label="キャンプ場と道具"><div class="top"><h2>キャンプ場と道具</h2><button data-close>閉じる</button></div>
 <p>すべて無料で使えます。好きなものを選んでください。</p>
-<h3>キャンプ場</h3><div id="locs"></div><h3>道具</h3><div id="gears"></div><button id="all" class="buy"></button></div></div>
+<h3>キャンプ場</h3><div id="locs"></div><h3>空</h3><div class="seg two2" id="skies"><button data-v="1">今の時刻に合わせる</button><button data-v="0">いつも夜</button></div><p style="font-size:14px;margin:8px 0 0">空の明るさと、月の動きや形が、実際の時間とともに変わります。</p><h3>道具</h3><div id="gears"></div><button id="all" class="buy"></button></div></div>
 <style>
 .vol{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line)}.vol span{display:flex;justify-content:space-between}.vol output{color:var(--dim)}
 .vol input{width:100%;height:44px;margin:0;accent-color:var(--fire)}
@@ -161,6 +162,7 @@ nav [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
 <label class="set"><span>熾火が残っている夜</span><input type="checkbox" id="n-ember"></label>
 <label class="set"><span>しばらく来ていないとき（週1回まで）</span><input type="checkbox" id="n-away"></label></div></div>
 </div>
+<script src="sky.js"></script>
 <script src="fire.js"></script><script src="props.js"></script><script src="logs.js"></script><script src="wood.js"></script><script src="sound.js"></script>
 <script>
 {
@@ -197,8 +199,13 @@ function resize(){
  const wide=W>H*1.15;app.classList.toggle('wide',wide);
  if(wide){S=Math.min(W*.5,H*.8,540);X=slp?W/2:W*.31;Y=H*.8}else{S=Math.min(W*.95,H*.52,540);X=W/2;{const sb=Math.max(0,parseFloat(getComputedStyle($("dock")).paddingBottom)-18);Y=Math.min(H-232-sb,H*.7)}}scenery()}
 function turnScreen(r){const w=innerWidth,h=innerHeight;Object.assign(app.style,r?{position:'absolute',left:0,top:0,width:h+'px',height:w+'px',transformOrigin:'0 0',transform:r>0?`translateX(${w}px) rotate(90deg)`:`translateY(${h}px) rotate(-90deg)`}:{position:'relative',width:'',height:'',transform:''})}
+// 空は実際の時刻に合わせて、少しずつ描き直す（skyK=いまの空, skyA=描いてある空）
+let nx=null,nk=0,skyA,skyK,skyT=0,fr3=0;const skyMs=()=>rec.sky===0?null:Date.now();
+function skyTick(dt){if(!amb||!scene)return;if((skyT-=dt)<0){skyT=10;skyK=Sky.at(skyMs());if(!nx&&!scene.busy()&&Sky.diff(skyK,skyA)>1){skyA=skyK;scene.start(W,H,D,X,Y,S,rec.loc,skyK)}}
+ if(++fr3%3==0){const o=scene.tick();if(o){nx=o;nk=0}}
+ if(nx&&(nk+=dt/6)>=1){amb=nx;nx=null}}
 function scenery(){
- if(scene)[amb,lit]=scene(W,H,D,X,Y,S,rec.loc);
+ nx=null;skyA=skyK=Sky.at(skyMs());if(scene)[amb,lit]=scene(W,H,D,X,Y,S,rec.loc,skyA);
  snow=rec.loc==2?[...Array(70)].map(()=>({x:R(),y:R(),z:.3+R()*.7,k:R()*9})):[]}
 // ---- 薪
 // 薪は S を1とした座標で置く。x=左右, h=地面からの高さ, a=傾き(反時計回り), deep=奥向き, z=手前0/奥1
@@ -375,7 +382,7 @@ $('wipe').onclick=()=>{Object.assign(rec,{n:{},m:0,c:0,k:[],g:0});rise=null;hear
 
 // ---- 今日よかったこと → 夜空の星（個数だけ残す）
 const starAt=i=>{const q=seed(i*7919+311);q();q();return[W*(.05+.9*q()),12+(Y*.27)*q()]};
-function star(x,y,r,a){glow(x,y,r*5,`rgba(255,205,130,${a*.4})`);g.fillStyle=`rgba(255,240,205,${a})`;g.beginPath();for(let i=0;i<8;i++){const u=i/8*TAU,k=i%2?r*.38:r*1.7;g.lineTo(x+Math.sin(u)*k,y-Math.cos(u)*k)}g.closePath();g.fill()}
+function star(x,y,r,a){const n=1-skyK.day;if(n>.05)glow(x,y,r*5,`rgba(255,205,130,${a*.4*n})`);g.fillStyle=`rgba(255,240,205,${a*(.45+.55*n)})`;g.beginPath();for(let i=0;i<8;i++){const u=i/8*TAU,k=i%2?r*.38:r*1.7;g.lineTo(x+Math.sin(u)*k,y-Math.cos(u)*k)}g.closePath();g.fill()}
 function stars(dt){
  const n=Math.min(rec.g||0,80);
  for(let i=1;i<=n;i++){if(rise&&i==n)continue;const[x,y]=starAt(i);star(x,y,2.6,.8+.2*Math.sin(T*1.3+i*2))}
@@ -544,9 +551,9 @@ function draw(dt){
  if(fire&&!(slp&&slp.done))fire.step(calm?dt*.45:dt,clamp((heat+flare*.22)*mix(1,built.tall,smooth(.15,.4,heat)),0,1.45),gust,rec.use.color?1:0,built.wid,flames);
  g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.imageSmoothingQuality='low';
  // 景色は夜の暗さに落とし、火の光は中心から離れるほど闇に沈める
- if(amb){g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=(rec.loc==1?.62:rec.loc==2?.50:.52)*(slp?mix(1,.30,smooth(.2,1,slp.u)):1);g.drawImage(amb,0,0,W,H);g.globalAlpha=1;if(!rise)stars(dt);
+ if(amb){g.fillStyle='#000';g.fillRect(0,0,W,H);skyTick(dt);const A=mix(rec.loc==1?.62:rec.loc==2?.50:.52,.80,Math.max(skyK.day,skyK.dusk*.65))*(slp?mix(1,.30,smooth(.2,1,slp.u)):1);if(Logs)Logs.sky=skyK.day*1.5;app.classList.toggle('bright',skyK.day>.2);if(nx){g.drawImage(amb,0,0,W,H);g.globalAlpha=smooth(0,1,nk);g.drawImage(nx,0,0,W,H);g.globalAlpha=1-A;g.fillRect(0,0,W,H)}else{g.globalAlpha=A;g.drawImage(amb,0,0,W,H)}g.globalAlpha=1;if(!rise)stars(dt);
   g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,li*.82);g.drawImage(lit,0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over';
-  const v=g.createRadialGradient(X,Y-S*.05,S*.30,X,Y-S*.05,S*1.15);v.addColorStop(0,'rgba(3,3,7,0)');v.addColorStop(.45,'rgba(3,3,7,.30)');v.addColorStop(1,`rgba(3,3,7,${rec.loc==1?.38:.52})`);g.fillStyle=v;g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter'}
+  const vk=mix(1,.45,Math.max(skyK.day,skyK.dusk*.6)),v=g.createRadialGradient(X,Y-S*.05,S*.30,X,Y-S*.05,S*1.15);v.addColorStop(0,'rgba(3,3,7,0)');v.addColorStop(.45,`rgba(3,3,7,${.30*vk})`);v.addColorStop(1,`rgba(3,3,7,${(rec.loc==1?.38:.52)*vk})`);g.fillStyle=v;g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter'}
  else{g.fillStyle='#14100f';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter'}
  glow(X+fireX*S,Y-S*.28,S*1.05,`rgba(200,82,26,${li*.13})`);
  g.save();g.translate(X,Y-S*.01);g.scale(1,.26);glow(0,0,S*.33,`rgba(255,78,18,${clamp(ember*.7+gust*.5)})`);g.restore();
@@ -583,13 +590,14 @@ const setSound=on=>{$('snd').setAttribute('aria-pressed',on);$('mute').textConte
 // 音が消えているときは、つけてから設定を開く
 $('snd').onclick=()=>{if(!Snd.on)setSound(true);open('mix')};
 $('mute').onclick=()=>setSound(!Snd.on);
+try{const M=navigator.mediaSession;if(M&&self.MediaMetadata){M.metadata=new MediaMetadata({title:'薪と炎と愚痴の夜',artist:'焚き火の音'});M.setActionHandler('pause',()=>setSound(false));M.setActionHandler('play',()=>setSound(true))}}catch{}
 const vols=()=>{for(const k of['fire','amb']){$('v-'+k).value=rec.vol[k];$('o-'+k).textContent=rec.vol[k]||'なし'}$('l-amb').textContent='まわりの音（'+['虫の声','波の音','風の音'][rec.loc]+'）'};
 rec.vol={fire:70,amb:70,...rec.vol};Snd.setVol(rec.vol);
 for(const k of['fire','amb'])$('v-'+k).oninput=e=>{rec.vol[k]=+e.target.value;if(!Snd.on)setSound(true);Snd.setVol(rec.vol);vols();save()};
 $('swing').onclick=swing;cv.addEventListener('pointerdown',()=>{if(mode=='chop'&&!roast&&!good)swing()});
 
 // ---- キャンプ場と道具の売り場
-const LOCS=[{id:'forest',name:'森',note:'虫の声',price:0},{id:'lake',name:'湖畔',note:'月と波の音',price:200},{id:'snow',name:'雪原',note:'風と粉雪',price:200}];
+const LOCS=[{id:'forest',name:'森',note:'虫の声',price:0},{id:'lake',name:'湖畔',note:'波の音',price:200},{id:'snow',name:'雪原',note:'風と粉雪',price:200}];
 const GEAR=[{id:'lantern',name:'ランタン',note:'手元をあたたかく照らします',price:110},{id:'kettle',name:'ケトル',note:'焚き火のそばで湯気が立ちます',price:110},{id:'axe',name:'鍛造の斧',note:'波紋の広い刃。火花が散り、重く低い音で割れます',price:110},{id:'color',name:'炎色の松ぼっくり',note:'炎が青緑にゆらめきます',price:80}];
 // FREE=true のあいだは、すべて無料で使える（値段は表示しない）
 const FREE=true,PACK=550,has=x=>FREE||!x.price||rec.own[x.id];let thumbs;
@@ -597,12 +605,14 @@ function sample(c,id){const keep=[g,X,Y,S,li,rec.use];g=c.getContext('2d');g.fil
  try{if(id=='lantern'){S=520;X=76-S*.4;Y=134-S*.2;drawGear(0)}else if(id=='kettle'){S=430;X=68+S*.37;Y=122-S*.17;drawGear(0)}else if(id=='axe')drawAxe(56,118,-.32,.8);
  else if(fire){fire.step(0,.6,0,1,1);g.drawImage(fire.c,76-91,140-242,182,260)}}finally{[g,X,Y,S,li,rec.use]=keep}}
 function shop(){
- if(!thumbs&&scene)thumbs=LOCS.map((_,i)=>scene(150,158,2,75,118,118,i));
+ if(!thumbs&&scene)thumbs=LOCS.map((_,i)=>scene(150,158,2,75,118,118,i,Sky.at(null)));
  $('locs').innerHTML=LOCS.map((l,i)=>`<button data-l="${i}" aria-pressed="${rec.loc==i}"><canvas width="300" height="316"></canvas><span>${l.name}<small>${rec.loc==i?'いまここ':has(l)?l.note:'¥'+l.price}</small></span></button>`).join('');
  document.querySelectorAll('#locs canvas').forEach((c,i)=>{const o=c.getContext('2d');if(!thumbs)return;o.drawImage(thumbs[i][0],0,0,300,316);o.globalCompositeOperation='lighter';o.drawImage(thumbs[i][1],0,0,300,316);o.globalCompositeOperation='source-over';if(fire)o.drawImage(fire.c,150-140,236-372,280,400)});
  $('gears').innerHTML=GEAR.map(x=>`<div class="gear"><canvas width="152" height="152"></canvas><span>${x.name}<small>${x.note}</small></span><button data-g="${x.id}" ${has(x)?`aria-pressed="${!!rec.use[x.id]}"`:'class="buy"'}>${has(x)?rec.use[x.id]?'使用中':'使う':'¥'+x.price}</button></div>`).join('');
  document.querySelectorAll('#gears canvas').forEach((c,i)=>sample(c,GEAR[i].id));
  const rest=[...LOCS,...GEAR].filter(x=>!has(x));$('all').hidden=rest.length<3;$('all').textContent=`ぜんぶ入り ¥${PACK}`}
+const skyUI=()=>{for(const b of $('skies').children)b.setAttribute('aria-pressed',+b.dataset.v==(rec.sky??1))};skyUI();
+$('skies').onclick=e=>{const b=e.target.closest('button');if(!b)return;rec.sky=+b.dataset.v;save();skyUI();scenery()};
 $('locs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=LOCS[+b.dataset.l];rec.own[l.id]=1;rec.loc=+b.dataset.l;save();scenery();Snd.setLoc(rec.loc);shop()};
 $('gears').onclick=e=>{const id=e.target.dataset.g;if(!id)return;if(!rec.own[id]){rec.own[id]=1;rec.use[id]=1}else rec.use[id]=rec.use[id]?0:1;save();shop()};
 $('all').onclick=()=>{for(const x of[...LOCS,...GEAR])rec.own[x.id]=1;for(const x of GEAR)if(x.id!='color')rec.use[x.id]=1;save();shop()};
@@ -642,7 +652,7 @@ function nightTick(now){const s=slp;s.u=clamp((Date.now()-s.from)/s.ms);
 $('nmore').onclick=()=>{const s=slp,left=s.done?0:s.ms*(1-s.u);if(s.done){s.done=false;setSound(rec.slp.snd);wake()}const all=Math.max(s.ms,left+9e5);s.ms=all;s.from=Date.now()-(all-left-9e5);nightTouch()};
 $('nend').onclick=()=>{slp=null;clearTimeout(nt);$('nui').classList.remove('on');$('night').hidden=true;$('dark').style.opacity=0;unwake();Snd.night(0,1);setSound(Snd.on);turnScreen(0);resize();heat=Math.max(heat,.12);ember=Math.max(ember,.5)};
 addEventListener('resize',()=>{if(slp)turnScreen(rec.slp.rot)});
-document.addEventListener('visibilitychange',()=>{if(slp&&(!slp.done||rec.slp.keep)&&!document.hidden)wake();Snd.pause(document.hidden);if(document.hidden)book()});
+document.addEventListener('visibilitychange',()=>{if(slp&&(!slp.done||rec.slp.keep)&&!document.hidden)wake();Snd.pause(document.hidden);skyT=0;if(document.hidden)book()});
 book();
 
 // ---- お知らせ

@@ -83,7 +83,7 @@ function makeFire(){
 // ---- 風景：loc 0=森 1=湖畔 2=雪原。lit=0で月明かり、lit=1で火の光だけ
 function makeScene(){
  const k=glKit(8,8,{preserveDrawingBuffer:true});if(!k)return null;const{gl,prog,tri,c}=k;
- const p=prog(`uniform vec2 res,org;uniform float S,loc,lit;
+ const p=prog(`uniform vec2 res,org;uniform float S,loc,lit,day,dusk,side,star,ml,shf;uniform vec4 moon;
  const vec3 L=vec3(0.,.3,0.);
  float gh(vec2 q){float r=length(q);float n=fb(q*3.1)*.05+ns(q*21.)*.008+ns(q*47.)*.004;
   if(loc>.5&&loc<1.5){vec2 c=q*17.;vec2 i=floor(c),f=fract(c)-.5;n+=.018*smoothstep(.5,.1,length(f-(vec2(h1(i),h1(i+7.))-.5)*.4))*h1(i+3.);}
@@ -100,12 +100,16 @@ function makeScene(){
   if(loc<.5)c=mix(vec3(.022,.026,.040),vec3(.005,.007,.016),smoothstep(0.,.45,y));
   else if(loc<1.5)c=mix(vec3(.040,.050,.085),vec3(.006,.010,.028),smoothstep(-.02,.5,y));
   else c=mix(vec3(.042,.056,.092),vec3(.007,.012,.030),smoothstep(0.,.5,y));
-  vec2 q=d.xy/d.z*95.;vec2 i=floor(q);float s=h1(i);if(s>.965&&y>.02){float r=length(fract(q)-.5-(vec2(h1(i+3.),h1(i+8.))-.5)*.6);c+=vec3(.95,.95,1.)*smoothstep(.17,.0,r)*pow(h1(i+1.),3.)*.9;}
-  if(loc>.5){vec2 mo=d.xy/d.z-(loc<1.5?vec2(-.165,.185):vec2(.15,.31));float r=length(mo);if(loc<1.5){c+=vec3(1.,.95,.82)*(smoothstep(.0235,.0215,r)*(.75+.3*fb(mo*70.)))+vec3(.35,.37,.42)*exp(-r*16.)*.34+vec3(.2,.22,.3)*exp(-r*5.)*.16;}}
+  c=mix(c*ml,mix(vec3(.46,.54,.60),vec3(.13,.24,.40),smoothstep(0.,.42,y)),day);
+  float gx=.55+.45*clamp(d.x/d.z*side*3.,-1.,1.),yy=max(y,0.);c+=dusk*(vec3(.78,.250,.060)*exp(-yy*9.)+vec3(.20,.075,.110)*exp(-yy*3.2))*gx;
+  vec2 q=(d.xy/d.z-vec2(shf,0.))*95.;vec2 i=floor(q);float s=h1(i);if(s>.965&&y>.02){float r=length(fract(q)-.5-(vec2(h1(i+3.),h1(i+8.))-.5)*.6);c+=vec3(.95,.95,1.)*smoothstep(.17,.0,r)*pow(h1(i+1.),3.)*.9*star;}
+  if(moon.w>.001){vec2 mo=(d.xy/d.z-moon.xy);float r=length(mo),il=.5-.5*cos(moon.z);vec2 u=mo/.0225;float an=(moon.x>0.?-1.:1.)*min(abs(moon.x)*2.2,.6);u=mat2(cos(an),sin(an),-sin(an),cos(an))*u;
+   float z=sqrt(max(0.,1.-dot(u,u))),lt=smoothstep(-.06,.22,u.x*sin(moon.z)-z*cos(moon.z)),ds=smoothstep(.0235,.0215,r);
+   c+=moon.w*(vec3(1.,.95,.82)*ds*(lt*(.75+.3*fb(mo*70.+9.))*mix(1.,.34,day)+.012*(1.-day))+(vec3(.35,.37,.42)*exp(-r*16.)*.34+vec3(.2,.22,.3)*exp(-r*5.)*.16)*il*(1.-day*.9));}
   if(loc>.5){float x=d.x/d.z;for(int j=0;j<3;j++){float J=float(j);float hh=(loc<1.5?.075:.125)-.03*J+(fb(vec2(x*(2.6+J)+J*7.+loc*3.,1.))-.5)*(loc<1.5?.13:.22);float Yy=y/d.z;
-    if(Yy<hh){vec3 mc=mix(vec3(.024,.031,.052),vec3(.005,.007,.012),J/2.);if(loc>1.5){float r=fb(vec2(x*26.+J,Yy*30.));mc=mix(vec3(.075,.095,.145),vec3(.022,.030,.052),smoothstep(.35,.6,r+(hh-Yy)*1.2))*(1.-J*.2);}c=mix(mc,c,smoothstep(-.0015,.0015,Yy-hh)*.5);}}}
+    if(Yy<hh){vec3 mc=mix(mix(vec3(.024,.031,.052),vec3(.005,.007,.012),J/2.)*ml,mix(vec3(.23,.30,.35),vec3(.060,.090,.085),J/2.),day);if(loc>1.5){float r=fb(vec2(x*26.+J,Yy*30.));mc=mix(mix(vec3(.075,.095,.145),vec3(.50,.56,.62),day),mix(vec3(.022,.030,.052),vec3(.16,.20,.25),day),smoothstep(.35,.6,r+(hh-Yy)*1.2))*(1.-J*.2);}c=mix(mc,c,smoothstep(-.0015,.0015,Yy-hh)*.5);}}}
   return c;}
- float tree(vec2 q,float w,float sd,float off,float clr,out float sn,out float bx){float ci=floor(q.x/w),b=0.;sn=0.;bx=0.;for(float j=-1.;j<=1.;j++){float i=ci+j,r=h1(vec2(i,sd)),r2=h1(vec2(i+31.,sd));float cx=(i+.5+(r-.5)*.8)*w,h=w*(1.9+2.1*r2);float x=q.x-cx,y=q.y/h;if(abs(cx-off)<clr)continue;if(y>1.||y<-.1)continue;
+ float tree(vec2 q,float w,float sd,float off,float clr,out float sn,out float bx){float ci=floor(q.x/w),b=0.;sn=0.;bx=0.;for(float j=-1.;j<=1.;j++){float i=ci+j,r=h1(vec2(i,sd)),r2=h1(vec2(i+31.,sd));float cx=(i+.5+(r-.5)*.8)*w,h=w*(1.9+2.1*r2)*(loc>1.5?.60:1.);float x=q.x-cx,y=q.y/h;if(abs(cx-off)<clr)continue;if(y>1.||y<-.1)continue;
    float si=x<0.?3.:8.;float fr=(y+abs(x)/h*.75)*(24.+9.*r)+ns(vec2(q.y*7./w,i+x*5./w))*1.2;float tier=1.-abs(fract(fr)*1.25-.35);float hw=pow(1.-y,.85)*h*.165*(.62+.42*tier)+.003;hw*=.7+.62*fb(vec2(si+x*9./w+sd,q.y*17./w+i));hw*=.88+.3*ns(vec2(si,q.y*75./w));hw*=smoothstep(.02,.12,y);hw=max(hw,h*.012*(1.-y));
    float m=smoothstep(hw,hw*.72-.004,abs(x));if(m>b){b=m;sn=smoothstep(.34,.74,fb(q*vec2(15.,34.)/w+i)*.8+tier*.2);bx=-x/max(hw,.01);}}return b;}
  void main(){vec2 s=(vec2(v.x*res.x-org.x,v.y*res.y-org.y))/S;
@@ -115,7 +119,7 @@ function makeScene(){
   float shore=1.55+.22*sin(q.x*1.3)+.1*fb(q.xz*3.);
   if(loc>.5&&loc<1.5&&rd.y<0.){float tw=(-.015-ro.y)/rd.y;vec3 w=ro+rd*tw;shore=1.55+.22*sin(w.x*1.3)+.1*fb(w.xz*3.);if(w.z>shore||hit<.5){hit=0.;t=1e3;
     vec3 n=normalize(vec3((fb(w.xz*vec2(3.,9.))-.5)*.05,1.,(fb(w.xz*vec2(2.,11.)+4.)-.5)*.10));vec3 r=reflect(rd,n);r.y=abs(r.y);col=lit>.5?vec3(1.,.42,.12)*.014*smoothstep(shore+1.2,shore,w.z):sky(r)*vec3(.62,.7,.78);
-    float fo=smoothstep(.09,.0,abs(w.z-shore-.05-.06*ns(w.xz*9.)))*(.25+.75*ns(w.xz*vec2(14.,30.)));col+=lit>.5?vec3(.16,.08,.03)*fo:vec3(.03,.036,.05)*fo;}}
+    float fo=smoothstep(.09,.0,abs(w.z-shore-.05-.06*ns(w.xz*9.)))*(.25+.75*ns(w.xz*vec2(14.,30.)));col+=lit>.5?vec3(.16,.08,.03)*fo:mix(vec3(.03,.036,.05),vec3(.30,.33,.34),day)*fo;}}
   if(hit>.5){float e=.0025+.0008*t,mm;vec3 n=normalize(vec3(map(q+vec3(e,0,0),mm)-map(q-vec3(e,0,0),mm),map(q+vec3(0,e,0),mm)-map(q-vec3(0,e,0),mm),map(q+vec3(0,0,e),mm)-map(q-vec3(0,0,e),mm)));
    float r=length(q.xz);vec3 al;float tx=fb(q.xz*13.),fn=ns(q.xz*90.);
    if(m>.5){float g=fb(q.xy*16.+m*20.)*.6+fb(q.zy*31.)*.5;al=mix(vec3(.17,.155,.145),vec3(.36,.33,.31),g)*(.7+.6*fract(m*7.));al*=mix(.38,1.,smoothstep(.36,.46,r));if(loc>1.5)al=mix(al,vec3(.8),smoothstep(.72,.93,n.y+(tx-.5)*.3)*smoothstep(.40,.47,r));}
@@ -125,13 +129,21 @@ function makeScene(){
     al*=.8+.4*fn;float ash=smoothstep(.40,.27,r+tx*.1);al=mix(al,vec3(.14,.13,.125)*(.35+1.1*fb(q.xz*26.)),ash);}
    if(lit>.5){vec3 l=L-q;float d2=dot(l,l),d=sqrt(d2);l/=d;float sh=1.,st=.02;for(int i=0;i<26;i++){float x=map(q+n*.004+l*st,mm);sh=min(sh,9.*x/st+.12);st+=clamp(x,.012,.06);if(st>d*.8||sh<.05)break;}
      sh=clamp(sh,.05,1.);float di=max(dot(n,l),0.)*.85+.15*max(n.y,0.);col=al*vec3(1.,.41,.115)*di*sh*(loc>1.5?.22:.46)/(.11+d2*1.7);col*=smoothstep(6.,.9,r);}
-   else{vec3 md=normalize(loc<1.5?vec3(-.4,.6,.7):vec3(.5,.6,.5));float di=max(dot(n,md),0.);vec3 am=loc<.5?vec3(.03,.036,.054):loc<1.5?vec3(.062,.075,.115):vec3(.052,.066,.105);col=al*am*(.45+1.5*di);float fog=1.-exp(-max(0.,t-3.)*.09);col=mix(col,(loc<.5?vec3(.016,.018,.024):sky(vec3(rd.x,.03,rd.z))*.6),fog);}}
+   else{vec3 md=normalize(loc<1.5?vec3(-.4,.6,.7):vec3(.5,.6,.5));float di=max(dot(n,md),0.);vec3 am=loc<.5?vec3(.03,.036,.054):loc<1.5?vec3(.062,.075,.115):vec3(.052,.066,.105);am=mix(am*ml,vec3(.40,.44,.47)*(loc>1.5?.62:1.),day)+dusk*vec3(.055,.030,.030);col=al*am*(.45+1.5*di);float fog=1.-exp(-max(0.,t-3.)*.09);col=mix(col,(loc<.5?mix(vec3(.016,.018,.024)*ml,vec3(.17,.21,.21),day)+dusk*vec3(.05,.022,.016):sky(vec3(rd.x,.03,rd.z))*.6),fog);}}
   if(loc<.5||loc>1.5)for(int j=0;j<6;j++){float J=float(j);float z=loc<.5?13.-J*1.95:15.-J*2.1;float tt=(z-ro.z)/rd.z;vec3 w=ro+rd*tt;if(tt<t||hit<.5||w.y>-.02){if(hit>.5&&tt>t)continue;float sn,bx;
      vec2 u=vec2(w.x+J*3.3+loc*5.,w.y+.05);float b=tree(u,loc<.5?1.35:1.7,J+3.+loc,J*3.3+loc*5.,loc<.5&&j>3?z*.42+.35:0.,sn,bx);
      float dz=length(vec3(w.x,w.y-.3,z));vec3 tc;float tx=fb(u*vec2(16.,22.));
      if(lit>.5)tc=vec3(1.,.40,.12)*(loc<.5?vec3(.5,.62,.4):vec3(.7))*(.35+tx)*sn*1.0/(dz*dz)*smoothstep(3.4,.2,w.y);
-     else{tc=mix(vec3(.020,.024,.037),vec3(.0035,.0045,.007),J/5.)*(.7+.6*tx*sn);if(loc>1.5)tc=mix(tc*1.3,vec3(.060,.076,.118)*(.5+.4*J/5.),sn*smoothstep(.3,.62,tx+.18)*(.6+.4*bx));}
+     else{tc=(mix(mix(vec3(.020,.024,.037),vec3(.0035,.0045,.007),J/5.)*ml,mix(vec3(.17,.22,.22),vec3(.022,.036,.024),J/5.),day)+dusk*vec3(.035,.016,.014)*(1.-J/6.))*(.7+.6*tx*sn);if(loc>1.5)tc=mix(tc*1.3,mix(vec3(.060,.076,.118)*ml,vec3(.42,.47,.52),day)*(.5+.4*J/5.),sn*smoothstep(.3,.62,tx+.18)*(.6+.4*bx));}
      col=mix(col,tc,b);}}
   col=pow(max(col,0.),vec3(1./2.05));col+=(h1(v*res+lit)-.5)/160.*(lit>.5?step(.01,col.r):1.);o=vec4(col,1.);}`);
- return(w,h,D,X,Y,S,loc)=>[0,1].map(lit=>{const f=Math.min(D,Math.sqrt(1.3e6/(w*h)));c.width=w*f;c.height=h*f;gl.viewport(0,0,c.width,c.height);
-  p({res:[c.width,c.height],org:[X*f,(h-Y)*f],S:S*f,loc,lit});tri();const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o})}
+ let job=null;
+ const size=(w,h,D)=>{const f=Math.min(D,Math.sqrt(1.3e6/(w*h)));c.width=w*f;c.height=h*f;gl.viewport(0,0,c.width,c.height);return f};
+ const shot=(lit,f,w,h,X,Y,S,loc,k)=>{const m=Sky.xy(k,w,X,Y,S);p({res:[c.width,c.height],org:[X*f,(h-Y)*f],S:S*f,loc,lit,day:k.day,dusk:k.dusk,side:k.side,star:k.star,ml:k.ml,shf:(k.hour-12)*.03,moon:[m[0],m[1],k.ph*6.28318,k.up]});tri()};
+ const copy=()=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o};
+ const sc=(w,h,D,X,Y,S,loc,k)=>{job=null;gl.disable(gl.SCISSOR_TEST);const f=size(w,h,D);return[0,1].map(lit=>{shot(lit,f,w,h,X,Y,S,loc,k);return copy()})};
+ // 空が変わったときの描き直し。炎が引っかからないよう、細い帯に分けて少しずつ描く
+ sc.start=(w,h,D,X,Y,S,loc,k)=>{const f=size(w,h,D);job={i:0,n:40,a:[0,f,w,h,X,Y,S,loc,k]}};
+ sc.busy=()=>!!job;
+ sc.tick=()=>{if(!job)return null;const H=c.height,y0=Math.floor(H*job.i/job.n),y1=Math.floor(H*(job.i+1)/job.n);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,y0,c.width,y1-y0);shot(...job.a);gl.disable(gl.SCISSOR_TEST);if(++job.i<job.n)return null;job=null;return copy()};
+ return sc}

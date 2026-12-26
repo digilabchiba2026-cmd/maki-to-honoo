@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 app, www = root / "ios-app", root / "ios-app" / "www"
 shutil.rmtree(www, ignore_errors=True)
 (www / "fonts").mkdir(parents=True)
-for f in ("fire.js", "logs.js", "props.js", "wood.js", "sound.js"):
+for f in ("sky.js", "fire.js", "logs.js", "props.js", "wood.js", "sound.js"):
     shutil.copy(root / "web" / f, www / f)
 shutil.copy(app / "node_modules/@capacitor/core/dist/capacitor.js", www / "capacitor.js")
 faces = [("Klee One", 600, "klee-one"), ("Zen Maru Gothic", 500, "zen-maru-gothic"), ("Zen Maru Gothic", 700, "zen-maru-gothic")]
