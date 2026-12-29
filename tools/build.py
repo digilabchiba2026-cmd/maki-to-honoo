@@ -5,13 +5,13 @@ root = pathlib.Path(__file__).resolve().parent.parent
 app, www = root / "ios-app", root / "ios-app" / "www"
 shutil.rmtree(www, ignore_errors=True)
 (www / "fonts").mkdir(parents=True)
-for f in ("sky.js", "fire.js", "logs.js", "props.js", "wood.js", "sound.js"):
+for f in ("i18n.js", "sky.js", "fire.js", "logs.js", "props.js", "wood.js", "sound.js"):
     shutil.copy(root / "web" / f, www / f)
 shutil.copy(app / "node_modules/@capacitor/core/dist/capacitor.js", www / "capacitor.js")
 faces = [("Klee One", 600, "klee-one"), ("Zen Maru Gothic", 500, "zen-maru-gothic"), ("Zen Maru Gothic", 700, "zen-maru-gothic")]
 css = ""
 for name, w, pkg in faces:
-    for sub, rng in (("japanese", ""), ("latin", "unicode-range:U+0000-00FF,U+2000-206F;")):
+    for sub, rng in (("japanese", ""), ("latin", "unicode-range:U+0000-00FF,U+0152-0153,U+2000-206F,U+2190-2193;")):
         fn = f"{pkg}-{sub}-{w}-normal.woff2"
         shutil.copy(app / f"node_modules/@fontsource/{pkg}/files/{fn}", www / "fonts" / fn)
         css += f'@font-face{{font-family:"{name}";font-weight:{w};font-display:swap;src:url(fonts/{fn}) format("woff2");{rng}}}\n'

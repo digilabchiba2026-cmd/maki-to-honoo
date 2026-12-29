@@ -10,3 +10,8 @@
 - `store/` … App Store 用の画像
 
 無料版の設定は `web/index.html` の `const FREE=true`。
+
+## 言葉
+
+日本語・英語・フランス語（カナダ）・スペイン語（中南米）。訳は `web/i18n.js`。文を足したら `node tools/check_i18n.js` で訳し忘れを調べる。
+案内ページ（`en/` `fr/` `es/`）は `python3 tools/pages.py` で作る。ストアの文は `store/listing-*.md`、画像は `store/en` など。

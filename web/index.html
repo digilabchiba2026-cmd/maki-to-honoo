@@ -35,7 +35,8 @@ h1{font:600 min(20px,4.9vw)/1.2 "Klee One","Hiragino Maru Gothic ProN",serif;mar
 #c{touch-action:none}
 #pop{position:absolute;top:calc(86px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));max-width:calc(100% - 190px);padding:10px 16px;border-radius:14px;background:var(--panel);font-size:14px;opacity:0;transition:opacity .5s;pointer-events:none}
 .bright header,.bright #wtip,.bright #tip{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.9)}.bright #state,.bright #wtip,.bright #tip{color:var(--ink)}
-#pop.on{opacity:1}#pop b{display:block;font-size:20px;white-space:nowrap;line-height:1.3;color:#ffc58a}
+#pop.on{opacity:1}
+html:not([lang=ja]) h1{white-space:normal;font-size:min(19px,4.7vw)}#mm{white-space:nowrap}html:not([lang=ja]) #mm{font-size:14px;padding:0 12px}html:not([lang=ja]) #pop b{white-space:normal;font-size:18px}html:not([lang=ja]) .row button{font-size:14px;overflow-wrap:break-word}html:not([lang=ja]) .row small{font-size:12px}html:not([lang=ja]) :is(nav,.two,.seg) button{font-size:15px;padding:4px 3px;line-height:1.2}html:not([lang=ja]) .gear button{font-size:15px}#pop b{display:block;font-size:20px;white-space:nowrap;line-height:1.3;color:#ffc58a}
 #wipe{min-height:44px;border:0;background:none;padding:0 6px;color:var(--dim);font-size:14px;text-decoration:underline}
 .row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 #eat{background:var(--fire);color:#2a0f04;font-weight:700;border:0}
@@ -70,7 +71,7 @@ nav [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
 <section class="panel" id="p-watch"><p id="wtip">火は消えません。しばらくすると文字も消えます。</p>
 <div class="two"><button id="rebuild">薪を組み直す</button><button id="b-sleep">おやすみモード</button></div></section>
 <section class="panel" id="p-build" hidden><p id="btip" aria-live="polite"></p>
-<div id="meters"><span>火つき<i><b id="m-light"></b></i></span><span>炎の高さ<i><b id="m-tall"></b></i></span><span>長もち<i><b id="m-last"></b></i></span></div>
+<div id="meters"><span>火つき<i><b id="m-light"></b></i></span><span>炎の高さ<i><b id="m-tall"></b></i></span><span data-t="長もち:計">長もち<i><b id="m-last"></b></i></span></div>
 <div class="row four" id="tray"></div>
 <div class="row three" id="plans" hidden></div>
 <div class="row four"><button id="turn">向き</button><button id="takeout">はずす</button><button id="auto">おまかせ</button><button id="ignite">火をつける</button></div></section>
@@ -83,7 +84,7 @@ nav [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
 <section class="panel" id="p-roast" hidden><p id="rtip" aria-live="polite">指で動かして、火のそばへ。</p>
 <div class="row three"><button id="flip">裏返す</button><button id="eat">食べる</button><button id="back">しまう</button></div></section>
 <section class="panel" id="p-good" hidden><p>今日よかったことを1つ、火にくべませんか。<br>言葉は残さず、夜空に星が1つ増えます。</p>
-<form id="gsay" class="say"><textarea id="gwords" maxlength="60" autocomplete="off" aria-label="今日よかったこと" placeholder="小さなことで大丈夫です"></textarea><button id="gburn">くべる</button></form>
+<form id="gsay" class="say"><textarea id="gwords" maxlength="60" autocomplete="off" aria-label="今日よかったこと" placeholder="小さなことで大丈夫です"></textarea><button id="gburn" data-t="くべる:星">くべる</button></form>
 <button id="skip">今日はやめておく</button></section>
 <nav aria-label="モード"><button data-m="watch" aria-pressed="true">眺める</button><button data-m="feed" aria-pressed="false">くべる</button><button data-m="chop" aria-pressed="false">割る</button><button data-m="burn" aria-pressed="false">燃やす</button></nav>
 </div>
@@ -162,6 +163,7 @@ nav [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
 <label class="set"><span>熾火が残っている夜</span><input type="checkbox" id="n-ember"></label>
 <label class="set"><span>しばらく来ていないとき（週1回まで）</span><input type="checkbox" id="n-away"></label></div></div>
 </div>
+<script src="i18n.js"></script>
 <script src="sky.js"></script>
 <script src="fire.js"></script><script src="props.js"></script><script src="logs.js"></script><script src="wood.js"></script><script src="sound.js"></script>
 <script>
@@ -285,21 +287,21 @@ const PLAN={ // [薪, x, 向き(0横 1／ 2＼ 3奥)]
  '並べ組み':[['twig',-.1,3],['twig',.1,3],['oak',-.1,0],['oak',.1,0],['oak',0,0],['cedar',.02,0]]};
 let queue=[];
 const PNOTE={'合掌組み':'炎が高い','井桁組み':'力強い','並べ組み':'長もち'};let plan='';
-function showPlans(on){$('tray').hidden=on;$('plans').hidden=!on;$('auto').firstChild.textContent=on?'手で組む':'おまかせ';
- $('plans').innerHTML=Object.keys(PNOTE).map(k=>`<button data-p="${k}" aria-pressed="${k==plan}">${k}<small>${PNOTE[k]}</small></button>`).join('')}
+function showPlans(on){$('tray').hidden=on;$('plans').hidden=!on;$('auto').firstChild.textContent=tr(on?'手で組む':'おまかせ');
+ $('plans').innerHTML=Object.keys(PNOTE).map(k=>`<button data-p="${k}" aria-pressed="${k==plan}">${tr(k)}<small>${tr(PNOTE[k])}</small></button>`).join('')}
 function autoBuild(nm){const hr=new Date().getHours();plan=nm||plan||(hr>=22||hr<4?'並べ組み':'合掌組み');nm=plan;showPlans(true);clearLogs();queue=PLAN[nm].map(q=>[q[0]=='split'?'cedar':q[0],q[1],q[2]]);qt=0}
 let qt=0,selT=0;
 function giveBack(l){if(l.life<.98||l.lit>.1||!l.own)return;const w=rec.wood.find(w=>w.d==l.own);w?w.n++:rec.wood.push({d:l.own,n:1});save();woodNote()}
 function clearLogs(){logs.forEach(giveBack);logs=[];sel=null;queue=[]}
 function startBuild(){mode='build';clearLogs();heat=Math.min(heat,.05);boost=0;ember=Math.max(ember,.5);showPlans(false);panels()}
-function ignite(){if(!logs.length){$('btip').textContent='まず、薪を1本おいてください。';return}
+function ignite(){if(!logs.length){$('btip').textContent=tr('まず、薪を1本おいてください。');return}
  const q=queue;queue=[];for(const[k,x,p]of q)addLog(k,{x,...POSE[p]});sel=null;drag=null;for(const l of logs)l.hold=false;
  // 小枝（なければ燃えやすい薪）に小さな火をつけ、そこから燃え移らせる
  analyse();const rank={twig:0,cedar:1,split:1,oak:2,wet:3},st=[...logs].sort((a,b)=>rank[a.kind]-rank[b.kind]||a.h-b.h||Math.abs(a.x)-Math.abs(b.x))[0];
  st.lit=Math.max(st.lit,.14);ember=Math.max(ember,.3);heat=.05;fireX=st.x;fireB=clamp(st.h*.55,0,.16);spark(5);Snd.blow();armed=false;
- pop('火がつきました','まだ小さな火です。ゆっくり育つのを待ちましょう。',8000);setMode('watch',true)}
+ pop(tr('火がつきました'),tr('まだ小さな火です。ゆっくり育つのを待ちましょう。'),8000);setMode('watch',true)}
 function buildUI(dt){if(queue.length&&(qt-=dt)<=0){const[k,x,p]=queue.shift();addLog(k,{x,...POSE[p]});qt=.24}
- const tip=queue.length?`${plan}に組んでいます。`:drag?'好きな場所で指をはなすと、落ちつきます。':!logs.length&&!queue.length?'薪を選んで組むか、「おまかせ」を押します。':sel&&!built.name?'指で動かせます。「向き」で立てかけます。':built.name?`${built.name}：${ABOUT[built.name]}`:'もう何本か足してみましょう。';
+ const tip=queue.length?tr('{0}に組んでいます。',tr(plan)):drag?tr('好きな場所で指をはなすと、落ちつきます。'):!logs.length&&!queue.length?tr('薪を選んで組むか、「おまかせ」を押します。'):sel&&!built.name?tr('指で動かせます。「向き」で立てかけます。'):built.name?tr('{0}：{1}',tr(built.name),tr(ABOUT[built.name])):tr('もう何本か足してみましょう。');
  if($('btip').textContent!=tip)$('btip').textContent=tip;['light','tall','last'].forEach((k,i)=>$('m-'+k).style.width=(logs.length?8+92*built.m[i]:0)+'%');
  $('turn').disabled=$('takeout').disabled=!sel}
 
@@ -321,7 +323,7 @@ function makePlank(text){
  if(Logs)Logs.board(o,PW,PH,R()*2|0);else{o.fillStyle='#b98150';o.fillRect(4,12,PW-8,PH-24)}
  let f=46,lines;const chars=[...text];
  do{o.font=`600 ${f}px "Klee One","Hiragino Maru Gothic ProN",sans-serif`;lines=[''];
-  for(const ch of chars){if(ch=='\n'){lines.push('');continue}if(o.measureText(lines[lines.length-1]+ch).width>PW-84)lines.push('');lines[lines.length-1]+=ch}
+  for(const ch of chars){if(ch=='\n'){lines.push('');continue}const cur=lines[lines.length-1];if(ch==' '&&!cur)continue;if(o.measureText(cur+ch).width>PW-84){const k=cur.lastIndexOf(' ');if(ch==' '){lines.push('');continue}if(k>0){lines[lines.length-1]=cur.slice(0,k);lines.push(cur.slice(k+1))}else lines.push('')}lines[lines.length-1]+=ch}
   f-=2}while(lines.length*(f+2)*1.25>PH-66&&f>13);
  f+=2;o.textAlign='center';o.textBaseline='middle';
  // 焼きごてで書いた文字：下のふちに光、まわりに焦げ、中は板目が少し透ける黒
@@ -356,17 +358,18 @@ const KINDS={
  'スマホ・ゲーム':/スマホ|ゲーム|既読|返信|LINE|ライン|SNS|YouTube/i,
  '話を聞かない':/聞いてない|聞かない|無視|返事|上の空|言ったのに|何度も言|忘れ/};
 const SOS=/死にた[いくか]|しにた[いく]|死のう|リスカ|自傷|手首を切|死んでしまいたい|消えたい|消えてしまいたい|いなくなりたい|自殺|生きていたくない|生きるのがつらい|生きるのが辛い/;
+const bad=s=>SOS.test(s)||Lang.sos(s);
 const NEED=3,MAXM=9,KEY='takibi2'; // NEED=マシュマロがもらえるコンボ数
 let rec={n:{},m:0,c:0,k:[],g:0,own:{},use:{},loc:0,wood:[],last:'',days:0,nt:{on:false,time:'21:00',wood:true,ember:true,away:false}},heard=[],prev=null,popT=0;
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v)rec={...rec,...v}}catch{}
 const save=()=>{try{const v=JSON.stringify(rec);localStorage.setItem(KEY,v);if(self.BOOTED!==false)PL.Preferences?.set({key:KEY,value:v}).catch(()=>{})}catch{}
- $('mm').hidden=!rec.m||!!roast||good||mode=='build';$('mm').textContent=`マシュマロ ×${rec.m}`};
-const pairs=t=>{t=t.replace(/[\s、。！!？?ー〜…]/g,'');const o=new Set;for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));return o};
+ $('mm').hidden=!rec.m||!!roast||good||mode=='build';$('mm').textContent=tr('マシュマロ ×{0}',rec.m)};
+const pairs=t=>{if(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(t))return new Set(t.toLowerCase().match(/[\p{L}']{4,}/gu)||[]);t=t.replace(/[\s、。！!？?ー〜…]/g,'');const o=new Set;for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));return o};
 const like=(a,b)=>{let n=0;for(const x of a)if(b.has(x))n++;return a.size+b.size?2*n/(a.size+b.size):0};
 function pop(big,small,ms=5200){const e=$('pop'),b=document.createElement('b');b.textContent=big;e.replaceChildren(b,small);e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),ms)}
 function judge(p){
- if(SOS.test(p.text)){p.lv=0;$('sos').hidden=false;return}
- const ks=Object.keys(KINDS).filter(k=>KINDS[k].test(p.text)),w=pairs(p.text);
+ if(bad(p.text)){p.lv=0;$('sos').hidden=false;return}
+ const ks=[...new Set([...Object.keys(KINDS).filter(k=>KINDS[k].test(p.text)),...Lang.kinds(p.text)])],w=pairs(p.text);
  // これまでの似た愚痴の数：種類の回数と、今回開いてからの文の近さの多いほう
  const near=heard.filter(h=>like(h,w)>=.4).length,past=Math.max(near,0,...ks.map(k=>rec.n[k]||0));
  const share=rec.k.filter(k=>ks.includes(k)),same=share.length>0||(prev&&like(prev,w)>=.4);
@@ -374,11 +377,11 @@ function judge(p){
  ks.forEach(k=>rec.n[k]=(rec.n[k]||0)+1);heard.push(w);if(heard.length>200)heard.shift();prev=w;
  p.lv=clamp([0,.25,.4,.55,.7][Math.min(4,past>=10?4:past>=5?3:past>=2?2:past)]+(rec.c-1)*.08,0,1);
  boost=Math.max(boost,p.lv*.85);
- const name=rec.k.length?`「${rec.k[0]}」の愚痴`:'似た愚痴',win=rec.c>=NEED&&rec.m<MAXM;if(win)rec.m++;
- const talk=past?`${name}は、これで${past+1}回目。${p.lv>.6?'火が一気に燃え上がります。':'火が強くなります。'}`:'初めての愚痴。静かに燃えていきます。';
- pop(rec.c>1?`愚痴コンボ ${rec.c}`:past?'またですか':'受けとりました',talk+(win?' マシュマロを1つもらいました！':rec.c>1&&rec.c<NEED?` あと${NEED-rec.c}回でマシュマロです。`:''));
+ const name=rec.k.length?tr('「{0}」の愚痴は、これで{1}回目。',tr(rec.k[0]),past+1):tr('似た愚痴は、これで{0}回目。',past+1),sp=Lang.lang=='ja'?'':' ',win=rec.c>=NEED&&rec.m<MAXM;if(win)rec.m++;
+ const talk=past?name+sp+tr(p.lv>.6?'火が一気に燃え上がります。':'火が強くなります。'):tr('初めての愚痴。静かに燃えていきます。');
+ pop(rec.c>1?tr('愚痴コンボ {0}',rec.c):tr(past?'またですか':'受けとりました'),talk+(win?tr(' マシュマロを1つもらいました！'):rec.c>1&&rec.c<NEED?tr(' あと{0}回でマシュマロです。',NEED-rec.c):''));
  if(win)Snd.chime();save()}
-$('wipe').onclick=()=>{Object.assign(rec,{n:{},m:0,c:0,k:[],g:0});rise=null;heard=[];prev=null;save();pop('消しました','回数もマシュマロも星も、最初からです。')};
+$('wipe').onclick=()=>{Object.assign(rec,{n:{},m:0,c:0,k:[],g:0});rise=null;heard=[];prev=null;save();pop(tr('消しました'),tr('回数もマシュマロも星も、最初からです。'))};
 
 // ---- 今日よかったこと → 夜空の星（個数だけ残す）
 const starAt=i=>{const q=seed(i*7919+311);q();q();return[W*(.05+.9*q()),12+(Y*.27)*q()]};
@@ -388,20 +391,20 @@ function stars(dt){
  for(let i=1;i<=n;i++){if(rise&&i==n)continue;const[x,y]=starAt(i);star(x,y,2.6,.8+.2*Math.sin(T*1.3+i*2))}
  if(rise){rise.t+=dt/3.2;const u=smooth(0,1,rise.t),[x,y]=starAt(n||1);star(mix(X,x,u*u),mix(Y-S*.3,y,u),mix(5,2.6,u),1);if(rise.t>=1)rise=null}}
 function cheer(p){
- if(SOS.test(p.text))return judge(p);
+ if(bad(p.text))return judge(p);
  p.lv=.35;boost=Math.max(boost,.2);rec.g=(rec.g||0)+1;rise={t:0};Snd.chime();save();
- pop('いい一日の火です',`よかったことが、${rec.g}個目の星になりました。`,6500)}
+ pop(tr('いい一日の火です'),tr('よかったことが、{0}個目の星になりました。',rec.g),6500)}
 $('gsay').onsubmit=e=>{e.preventDefault();const t=$('gwords').value.trim();if(!t||plank)return;plank=makePlank(t);plank.good=true;$('gwords').value='';$('gwords').blur();$('burn').disabled=true;good=false;panels()};
 $('skip').onclick=()=>{good=false;$('gwords').value='';panels()};
 
 // ---- マシュマロ焼き
 const side=t=>t<.25?0:t<.5?1:t<.88?2:t<1.12?3:4;
 function panels(){for(const k of['watch','feed','burn','chop','build'])$('p-'+k).hidden=!!roast||good||k!=mode;$('p-roast').hidden=!roast;$('p-good').hidden=!good;document.querySelector('nav').hidden=!!roast||good||mode=='build';save()}
-$('mm').onclick=()=>{if(!rec.m||roast)return;rec.m--;if(mode!='burn')setMode('burn');roast={x:X+S*.36,y:Y-S*.42,a:0,b:0,f:1,on:0};$('rtip').textContent='指で動かして、火のそばへ。';panels()};
+$('mm').onclick=()=>{if(!rec.m||roast)return;rec.m--;if(mode!='burn')setMode('burn');roast={x:X+S*.36,y:Y-S*.42,a:0,b:0,f:1,on:0};$('rtip').textContent=tr('指で動かして、火のそばへ。');panels()};
 $('flip').onclick=()=>{if(roast){[roast.a,roast.b]=[roast.b,roast.a];roast.f=0}};
 $('back').onclick=()=>{if(!roast)return;if(Math.max(roast.a,roast.b)<.08)rec.m++;roast=null;panels()};
 $('eat').onclick=()=>{if(!roast)return;const a=side(roast.a),b=side(roast.b),hi=Math.max(a,b),lo=Math.min(a,b);roast=null;good=true;panels();
- const q=hi==4?['黒こげ','苦いけれど、中はとろとろです。']:lo==2&&hi==2?['こんがり、完璧','外はカリッ、中はとろり。']:hi==3?['香ばしい','少し焦げたところが、おいしいです。']:hi==2?['片面だけこんがり','裏返すと、もっとおいしく焼けます。']:hi==1?['ほんのり','やさしい甘さです。']:['ほぼ生','ふわふわのままです。'];pop(...q)};
+ const q=hi==4?['黒こげ','苦いけれど、中はとろとろです。']:lo==2&&hi==2?['こんがり、完璧','外はカリッ、中はとろり。']:hi==3?['香ばしい','少し焦げたところが、おいしいです。']:hi==2?['片面だけこんがり','裏返すと、もっとおいしく焼けます。']:hi==1?['ほんのり','やさしい甘さです。']:['ほぼ生','ふわふわのままです。'];pop(...q.map(x=>tr(x)))};
 function move(e){if(!roast||(e.type=='pointermove'&&!e.buttons))return;roast.tx=clamp(e.offsetX,30,W-30);roast.ty=clamp(e.offsetY-S*.1,60,Y+S*.02)}
 cv.addEventListener('pointerdown',move);cv.addEventListener('pointermove',move);
 addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d||!roast)return;e.preventDefault();roast.tx=clamp((roast.tx??roast.x)+d[0]*14,30,W-30);roast.ty=clamp((roast.ty??roast.y)+d[1]*14,60,Y)});
@@ -414,7 +417,7 @@ function drawRoast(dt){
  m.a+=v*dt*(m.on?2:1);m.b+=v*dt*.18;
  if(m.a>1.25&&!m.on){m.on=1;spark(16,m.x,m.y)}
  const lv=side(m.a),tip=m.on?'火がつきました！':lv>=3?'焦げてきました。':lv==2?(side(m.b)<2?'こんがり。裏返しましょう。':'両面こんがり。食べごろです。'):lv==1?'色づいてきました。':v<.03?'もう少し火のそばへ。':'じっくり焼いています。';
- if($('rtip').textContent!=tip)$('rtip').textContent=tip;
+ if($('rtip').dataset.k!=tip){$('rtip').dataset.k=tip;$('rtip').textContent=tr(tip)}
  const ex=W+20,ey=Math.min(H-190,Y+S*.12),an=Math.atan2(ey-m.y,ex-m.x),t=(m.a+m.b)/2,w=S*(.15+.02*clamp(t)),h=S*(.115+.02*clamp(t))*Math.max(.12,Math.abs(1-2*(m.f<1?.5-Math.abs(m.f-.5):0)));
  g.lineCap='round';g.strokeStyle='#2b1a13';g.lineWidth=S*.019;g.beginPath();g.moveTo(ex,ey);g.lineTo(m.x,m.y);g.stroke();
  g.strokeStyle='#8a5d3e';g.lineWidth=S*.008;g.beginPath();g.moveTo(ex,ey-S*.004);g.lineTo(m.x,m.y-S*.004);g.stroke();
@@ -432,19 +435,19 @@ const thud=()=>{Snd.thud();buzz('LIGHT')};
 // ---- 薪割り
 const today=()=>new Date().toLocaleDateString('sv'),MAXW=24;
 const stock=()=>{const t=today();let dry=0,wet=0;for(const w of rec.wood)w.d<t?dry+=w.n:wet+=w.n;return{dry,wet}};
-function useWood(){const s=stock();if(!s.dry&&!s.wet){$('tip').textContent='「割る」で薪をつくれます。一晩乾くと、よく燃えます。';return}
+function useWood(){const s=stock();if(!s.dry&&!s.wet){$('tip').textContent=tr('「割る」で薪をつくれます。一晩乾くと、よく燃えます。');return}
  const k=s.dry?'split':'wet',t=today(),i=rec.wood.findIndex(w=>s.dry?w.d<t:w.d>=t),l=addLog(k,mode=='build'?{x:0}:feedPose());if(!l)return;l.own=rec.wood[i].d;if(mode=='build')sel=l;if(!--rec.wood[i].n)rec.wood.splice(i,1);
- if(k=='wet'){tipHold=4;$('tip').textContent='まだ生木です。けむたいので、明日まで乾かすのがおすすめ。'}save();woodNote()}
+ if(k=='wet'){tipHold=4;$('tip').textContent=tr('まだ生木です。けむたいので、明日まで乾かすのがおすすめ。')}save();woodNote()}
 let tipHold=0;
-const woodNote=()=>{const s=stock();document.querySelectorAll('[data-w=split] small').forEach(e=>e.textContent=s.dry?`${s.dry}本`:s.wet?`生木${s.wet}本`:'0本')};
+const woodNote=()=>{const s=stock();document.querySelectorAll('[data-w=split] small').forEach(e=>e.textContent=s.dry?tr('{0}本',s.dry):s.wet?tr('生木{0}本',s.wet):tr('0本'))};
 const newBlock=()=>({c:(R()-.5)*.62,n:R()*9,t:-.45,crack:0,phase:'aim',s:0,ph:R()*6});
 function swing(){const b=chop;if(!b||b.phase!='aim'||b.t<0)return;b.phase='swing';b.s=0;b.at=b.x}
 function hitSparks(b,n){for(let i=0;i<n&&!calm;i++){const a=R()*TAU,v=S*(.3+R()*1.1);sparks.push({x:X+b.at*S*.2,y:Y+S*.2-S*.63,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-S*.25,t:0,m:.35+R()*.6,r:1+R()*1.8})}}
 function impact(b){const err=Math.abs(b.at-b.c),s=stock(),good=err<.13||b.crack>=1;buzz(good?'HEAVY':'MEDIUM');
  if(good){b.phase='split';b.s=0;b.cut=clamp(b.at*.4+b.c*.6,-.35,.35);Snd.chop(true,rec.use.axe);if(rec.use.axe)hitSparks(b,34);
   if(s.dry+s.wet<MAXW){const t=today(),w=rec.wood.find(w=>w.d==t);w?w.n+=2:rec.wood.push({d:t,n:2});save();woodNote()}
-  const n=stock();$('ctip').textContent=(err<.045?'芯をとらえた！ 気持ちよく割れました。':'割れました。')+(n.dry+n.wet>=MAXW?' 薪棚はいっぱいです。':` 薪棚に${n.dry+n.wet}本。明日には乾きます。`)}
- else{b.phase='stuck';b.s=0;b.crack+=.5;Snd.chop(false,rec.use.axe);if(rec.use.axe)hitSparks(b,16);$('ctip').textContent=b.crack>=1?'ひびが広がりました。次で割れます。':'芯を外しました。ひび割れを狙ってください。'}
+  const n=stock();$('ctip').textContent=tr(err<.045?'芯をとらえた！ 気持ちよく割れました。':'割れました。')+(n.dry+n.wet>=MAXW?tr(' 薪棚はいっぱいです。'):tr(' 薪棚に{0}本。明日には乾きます。',n.dry+n.wet))}
+ else{b.phase='stuck';b.s=0;b.crack+=.5;Snd.chop(false,rec.use.axe);if(rec.use.axe)hitSparks(b,16);$('ctip').textContent=tr(b.crack>=1?'ひびが広がりました。次で割れます。':'芯を外しました。ひび割れを狙ってください。')}
  for(let i=0;i<(good?22:9)&&!calm;i++)chips.push({x:(b.at)*S*.16,y:0,vx:(R()-.5)*S*1.3,vy:-S*(.2+R()*.7),t:0,r:1+R()*3.5,a:R()*6,v:(R()-.5)*14})}
 let chips=[];
 function drawAxe(x,y,ang,k,al=1){ // 刃先が原点。柄は右手前へのびる
@@ -541,9 +544,9 @@ function step(dt){
  if(logs.some(l=>l.kind=='wet'&&l.lit>.05)&&R()<dt*3&&smoke.length<14)smoke.push({x:X+(R()-.5)*S*.2,y:Y-S*.2,t:0,k:R()*6});
  if(heat<.2&&R()<dt*1.1&&smoke.length<8)smoke.push({x:X+fireX*S+(R()-.5)*S*.1,y:Y-S*.12,t:0,k:R()*6});
  const st=heat>.6?'よく燃えています':heat>.3?'おだやかな火です':heat>.12?'小さな火です':'熾火が光っています';
- if(st!=stateText){stateText=st;$('state').textContent=st;
-  $('wtip').textContent=heat<=.12&&logs.some(isEmber)?'熾火の時間です。薪をくべると、また燃えます。':'火は消えません。しばらくすると文字も消えます。';
-  if(tipHold<=0)$('tip').textContent=heat<=.12?'熾火に小枝や薪をのせると、また燃えます。':heat<=.3?'薪をくべるころです。':'薪は指で動かせます。弱まったら、くべてください。'}
+ if(st!=stateText){stateText=st;$('state').textContent=tr(st);
+  $('wtip').textContent=tr(heat<=.12&&logs.some(isEmber)?'熾火の時間です。薪をくべると、また燃えます。':'火は消えません。しばらくすると文字も消えます。');
+  if(tipHold<=0)$('tip').textContent=tr(heat<=.12?'熾火に小枝や薪をのせると、また燃えます。':heat<=.3?'薪をくべるころです。':'薪は指で動かせます。弱まったら、くべてください。')}
 }
 function draw(dt){
  const n=Wood.ns(T*7,1)*.5+Wood.ns(T*17,5)*.3+Wood.ns(T*2.2,9)*.2;
@@ -577,7 +580,7 @@ function loop(now){
  requestAnimationFrame(loop)}
 
 // ---- 操作
-$('woods').innerHTML=Object.entries(WOOD).filter(([k])=>k!='wet').map(([k,w])=>`<button data-w="${k}" id="w-${k}">${w.name}<small>${w.note}</small></button>`).join('')+'<button id="fturn">向き<small>選んだ薪</small></button><button id="blow">息を吹く<small>強める</small></button>';
+$('woods').innerHTML=Object.entries(WOOD).filter(([k])=>k!='wet').map(([k,w])=>`<button data-w="${k}" id="w-${k}">${tr(w.name)}<small>${w.note&&tr(w.note)}</small></button>`).join('')+'<button id="fturn">'+tr('向き')+'<small>'+tr('選んだ薪')+'</small></button><button id="blow">'+tr('息を吹く')+'<small>'+tr('強める')+'</small></button>';
 $('woods').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='blow'){gust=1;spark(14);Snd.blow()}else if(b.dataset.w=='split')useWood();else if(b.id=='fturn')turnLog();else{const l=addLog(b.dataset.w,feedPose());if(l){sel=l;selT=T+4}}};
 document.querySelector('nav').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
 function setMode(m,keep){mode=m;PL.Night?.keepAwake({on:m=='watch'}).catch(()=>{});sel=null;drag=null;
@@ -586,12 +589,12 @@ function setMode(m,keep){mode=m;PL.Night?.keepAwake({on:m=='watch'}).catch(()=>{
  if(!keep&&m!='feed'&&m!='build'&&!logs.some(isEmber))while(logs.length<3)addLog('cedar',{lit:.3,...feedPose()})};
 $('say').onsubmit=e=>{e.preventDefault();const t=$('words').value.trim();if(!t||plank)return;
  plank=makePlank(t);$('words').value='';$('words').blur();$('burn').disabled=true};
-const setSound=on=>{$('snd').setAttribute('aria-pressed',on);$('mute').textContent=on?'音を消す':'音をつける';Snd.toggle(on)};
+const setSound=on=>{$('snd').setAttribute('aria-pressed',on);$('mute').textContent=tr(on?'音を消す':'音をつける');Snd.toggle(on)};
 // 音が消えているときは、つけてから設定を開く
 $('snd').onclick=()=>{if(!Snd.on)setSound(true);open('mix')};
 $('mute').onclick=()=>setSound(!Snd.on);
-try{const M=navigator.mediaSession;if(M&&self.MediaMetadata){M.metadata=new MediaMetadata({title:'薪と炎と愚痴の夜',artist:'焚き火の音'});M.setActionHandler('pause',()=>setSound(false));M.setActionHandler('play',()=>setSound(true))}}catch{}
-const vols=()=>{for(const k of['fire','amb']){$('v-'+k).value=rec.vol[k];$('o-'+k).textContent=rec.vol[k]||'なし'}$('l-amb').textContent='まわりの音（'+['虫の声','波の音','風の音'][rec.loc]+'）'};
+try{const M=navigator.mediaSession;if(M&&self.MediaMetadata){M.metadata=new MediaMetadata({title:tr('薪と炎と愚痴の夜'),artist:tr('焚き火の音')});M.setActionHandler('pause',()=>setSound(false));M.setActionHandler('play',()=>setSound(true))}}catch{}
+const vols=()=>{for(const k of['fire','amb']){$('v-'+k).value=rec.vol[k];$('o-'+k).textContent=rec.vol[k]||tr('なし')}$('l-amb').textContent=tr('まわりの音（{0}）',tr(['虫の声','波の音','風の音'][rec.loc]))};
 rec.vol={fire:70,amb:70,...rec.vol};Snd.setVol(rec.vol);
 for(const k of['fire','amb'])$('v-'+k).oninput=e=>{rec.vol[k]=+e.target.value;if(!Snd.on)setSound(true);Snd.setVol(rec.vol);vols();save()};
 $('swing').onclick=swing;cv.addEventListener('pointerdown',()=>{if(mode=='chop'&&!roast&&!good)swing()});
@@ -606,11 +609,11 @@ function sample(c,id){const keep=[g,X,Y,S,li,rec.use];g=c.getContext('2d');g.fil
  else if(fire){fire.step(0,.6,0,1,1);g.drawImage(fire.c,76-91,140-242,182,260)}}finally{[g,X,Y,S,li,rec.use]=keep}}
 function shop(){
  if(!thumbs&&scene)thumbs=LOCS.map((_,i)=>scene(150,158,2,75,118,118,i,Sky.at(null)));
- $('locs').innerHTML=LOCS.map((l,i)=>`<button data-l="${i}" aria-pressed="${rec.loc==i}"><canvas width="300" height="316"></canvas><span>${l.name}<small>${rec.loc==i?'いまここ':has(l)?l.note:'¥'+l.price}</small></span></button>`).join('');
+ $('locs').innerHTML=LOCS.map((l,i)=>`<button data-l="${i}" aria-pressed="${rec.loc==i}"><canvas width="300" height="316"></canvas><span>${tr(l.name)}<small>${rec.loc==i?tr('いまここ'):has(l)?tr(l.note):'¥'+l.price}</small></span></button>`).join('');
  document.querySelectorAll('#locs canvas').forEach((c,i)=>{const o=c.getContext('2d');if(!thumbs)return;o.drawImage(thumbs[i][0],0,0,300,316);o.globalCompositeOperation='lighter';o.drawImage(thumbs[i][1],0,0,300,316);o.globalCompositeOperation='source-over';if(fire)o.drawImage(fire.c,150-140,236-372,280,400)});
- $('gears').innerHTML=GEAR.map(x=>`<div class="gear"><canvas width="152" height="152"></canvas><span>${x.name}<small>${x.note}</small></span><button data-g="${x.id}" ${has(x)?`aria-pressed="${!!rec.use[x.id]}"`:'class="buy"'}>${has(x)?rec.use[x.id]?'使用中':'使う':'¥'+x.price}</button></div>`).join('');
+ $('gears').innerHTML=GEAR.map(x=>`<div class="gear"><canvas width="152" height="152"></canvas><span>${tr(x.name)}<small>${tr(x.note)}</small></span><button data-g="${x.id}" ${has(x)?`aria-pressed="${!!rec.use[x.id]}"`:'class="buy"'}>${has(x)?tr(rec.use[x.id]?'使用中':'使う'):'¥'+x.price}</button></div>`).join('');
  document.querySelectorAll('#gears canvas').forEach((c,i)=>sample(c,GEAR[i].id));
- const rest=[...LOCS,...GEAR].filter(x=>!has(x));$('all').hidden=rest.length<3;$('all').textContent=`ぜんぶ入り ¥${PACK}`}
+ const rest=[...LOCS,...GEAR].filter(x=>!has(x));$('all').hidden=rest.length<3;$('all').textContent=tr('ぜんぶ入り ¥{0}',PACK)}
 const skyUI=()=>{for(const b of $('skies').children)b.setAttribute('aria-pressed',+b.dataset.v==(rec.sky??1))};skyUI();
 $('skies').onclick=e=>{const b=e.target.closest('button');if(!b)return;rec.sky=+b.dataset.v;save();skyUI();scenery()};
 $('locs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=LOCS[+b.dataset.l];rec.own[l.id]=1;rec.loc=+b.dataset.l;save();scenery();Snd.setLoc(rec.loc);shop()};
@@ -618,8 +621,8 @@ $('gears').onclick=e=>{const id=e.target.dataset.g;if(!id)return;if(!rec.own[id]
 $('all').onclick=()=>{for(const x of[...LOCS,...GEAR])rec.own[x.id]=1;for(const x of GEAR)if(x.id!='color')rec.use[x.id]=1;save();shop()};
 
 // ---- 薪組みの操作
-$('tray').innerHTML=Object.entries(WOOD).filter(([k])=>k!='wet').map(([k,w])=>`<button data-w="${k}">${w.name}<small>${w.note}</small></button>`).join('');
-$('tray').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w=='split'){const s=stock();if(s.dry+s.wet)useWood();else pop('割り薪がありません','「割る」でつくると、明日から使えます。');return}
+$('tray').innerHTML=Object.entries(WOOD).filter(([k])=>k!='wet').map(([k,w])=>`<button data-w="${k}">${tr(w.name)}<small>${w.note&&tr(w.note)}</small></button>`).join('');
+$('tray').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w=='split'){const s=stock();if(s.dry+s.wet)useWood();else pop(tr('割り薪がありません'),tr('「割る」でつくると、明日から使えます。'));return}
  const l=addLog(b.dataset.w,{x:(R()-.5)*.1,ta:(R()-.5)*.04});if(l)sel=l};
 const poseOf=l=>l.deep?3:l.ta>.5?1:l.ta<-.5?2:0;
 $('turn').onclick=()=>turnLog();
@@ -640,9 +643,9 @@ const wake=async()=>{if(PL.Night)return PL.Night.keepAwake({on:true}).catch(()=>
 const unwake=()=>{lock?.release?.();lock=null;PL.Night?.keepAwake({on:mode=='watch'&&!slp}).catch(()=>{})};
 $('b-sleep').onclick=()=>open('sleep');
 $('s-go').onclick=()=>{shut();setMode('watch');slp={from:Date.now(),ms:rec.slp.min*6e4,u:0,done:false};setSound(rec.slp.snd);Snd.night(1,1);wake();$('night').hidden=false;$('pop').classList.remove('on');turnScreen(rec.slp.rot);resize();nightTouch()};
-function nightTouch(){if(slp.done)$('nleft').textContent=rec.slp.keep?'熾火が、しずかに残っています。':'火は、しずかに眠りました。';$('nui').classList.add('on');clearTimeout(nt);nt=setTimeout(()=>$('nui').classList.remove('on'),4500)}
+function nightTouch(){if(slp.done)$('nleft').textContent=tr(rec.slp.keep?'熾火が、しずかに残っています。':'火は、しずかに眠りました。');$('nui').classList.add('on');clearTimeout(nt);nt=setTimeout(()=>$('nui').classList.remove('on'),4500)}
 function nightTick(now){const s=slp;s.u=clamp((Date.now()-s.from)/s.ms);
- if(!s.done){const m=Math.ceil(s.ms*(1-s.u)/6e4);$('nleft').textContent=rec.slp.keep?`あと${m}分で音が消え、熾火だけが残ります`:`あと${m}分で、火がしずかに消えます`;$('dark').style.opacity=rec.slp.keep?.22*smooth(.4,1,s.u):.25*smooth(0,.12,s.u)+.75*smooth(.3,1,s.u);
+ if(!s.done){const m=Math.ceil(s.ms*(1-s.u)/6e4);$('nleft').textContent=tr(rec.slp.keep?'あと{0}分で音が消え、熾火だけが残ります':'あと{0}分で、火がしずかに消えます',m);$('dark').style.opacity=rec.slp.keep?.22*smooth(.4,1,s.u):.25*smooth(0,.12,s.u)+.75*smooth(.3,1,s.u);
   if(!s.st||now-s.st>900){s.st=now;Snd.night(1,1-smooth(.45,1,s.u))}
   if(s.u>=1){s.done=true;Snd.toggle(false);if(!rec.slp.keep){PL.Night?.keepAwake({on:false}).catch(()=>{});lock?.release?.();lock=null}$('nui').classList.remove('on')}}
  if(s.done&&!rec.slp.keep){setTimeout(()=>requestAnimationFrame(loop),900);return true}
@@ -657,21 +660,21 @@ book();
 
 // ---- お知らせ
 function push(){const s=stock(),n=rec.nt,a=[];
- if(n.wood)a.push(['薪が乾きました',`昨日割った薪${s.wet||6}本が、よく燃えるころです。`]);if(n.ember)a.push(['熾火がまだ赤く残っています','息を吹けば、すぐに火が起きます。']);
- a.push(['火をおこす時間です',['今夜は風がおだやかです。','今日の分を、燃やしにきませんか。','5分だけ、火のそばで。'][new Date().getDate()%3]]);if(n.away)a.push(['薪棚はそのままです','気が向いた夜に、どうぞ。']);
+ if(n.wood)a.push([tr('薪が乾きました'),tr('昨日割った薪{0}本が、よく燃えるころです。',s.wet||6)]);if(n.ember)a.push([tr('熾火がまだ赤く残っています'),tr('息を吹けば、すぐに火が起きます。')]);
+ a.push([tr('火をおこす時間です'),[tr('今夜は風がおだやかです。'),tr('今日の分を、燃やしにきませんか。'),tr('5分だけ、火のそばで。')][new Date().getDate()%3]]);if(n.away)a.push([tr('薪棚はそのままです'),tr('気が向いた夜に、どうぞ。')]);
  const m=a[pi++%a.length],b=document.createElement('b');b.textContent=m[0];$('push').replaceChildren(b,m[1]);$('push').style.opacity=n.on?1:.45}
 let pi=0,pt=0;
 for(const k of['on','time','wood','ember','away']){const e=$('n-'+k);e[k=='time'?'value':'checked']=rec.nt[k];e.onchange=async()=>{rec.nt[k]=k=='time'?e.value||'21:00':e.checked;
- if(k=='on'&&e.checked&&PL.LocalNotifications){let ok=false;try{ok=(await PL.LocalNotifications.requestPermissions()).display=='granted'}catch{}if(!ok){rec.nt.on=e.checked=false;$('nnote').textContent='通知が許可されていません。iPhoneの「設定」→「通知」→「薪と炎」で許可してください。'}}
+ if(k=='on'&&e.checked&&PL.LocalNotifications){let ok=false;try{ok=(await PL.LocalNotifications.requestPermissions()).display=='granted'}catch{}if(!ok){rec.nt.on=e.checked=false;$('nnote').textContent=tr('通知が許可されていません。iPhoneの「設定」→「通知」→「薪と炎」で許可してください。')}}
  save();pi=0;push();book()}}
-if(APP)$('nnote').textContent='このiPhoneの中だけで予約します。情報が外に送られることはありません。';
+if(APP)$('nnote').textContent=tr('このiPhoneの中だけで予約します。情報が外に送られることはありません。');
 // 次の1週間は毎晩、そのあとは（選んでいれば）週に1回だけ予約する。開くたびに組み直す
 async function book(){const LN=PL.LocalNotifications;if(!LN)return;try{const old=(await LN.getPending()).notifications;if(old.length)await LN.cancel({notifications:old.map(n=>({id:n.id}))});
   const n=rec.nt;if(!n.on)return;if((await LN.checkPermissions()).display!='granted')return;const[h,m]=n.time.split(':').map(Number),s=stock(),list=[];
   const day=(d,title,body)=>{const at=new Date();at.setDate(at.getDate()+d);at.setHours(h,m,0,0);list.push({id:100+d,title,body,schedule:{at,allowWhileIdle:true}})};
-  if(n.wood&&s.wet)day(1,'薪が乾きました',`昨日割った薪${s.wet}本が、よく燃えるころです。`);else if(n.ember)day(1,'熾火がまだ赤く残っています','薪をのせれば、また火が起きます。');else day(1,'火をおこす時間です','5分だけ、火のそばで。');
-  const T=['今日の分を、燃やしにきませんか。','5分だけ、火のそばで。','薪を組むところから、ゆっくりどうぞ。'];for(let d=2;d<7;d++)day(d,'火をおこす時間です',T[d%3]);
-  if(n.away)for(const d of[13,20,27])day(d,'薪棚はそのままです','気が向いた夜に、どうぞ。');await LN.schedule({notifications:list})}catch{}}
+  if(n.wood&&s.wet)day(1,tr('薪が乾きました'),tr('昨日割った薪{0}本が、よく燃えるころです。',s.wet));else if(n.ember)day(1,tr('熾火がまだ赤く残っています'),tr('薪をのせれば、また火が起きます。'));else day(1,tr('火をおこす時間です'),tr('5分だけ、火のそばで。'));
+  const T=[tr('今日の分を、燃やしにきませんか。'),tr('5分だけ、火のそばで。'),tr('薪を組むところから、ゆっくりどうぞ。')];for(let d=2;d<7;d++)day(d,tr('火をおこす時間です'),T[d%3]);
+  if(n.away)for(const d of[13,20,27])day(d,tr('薪棚はそのままです'),tr('気が向いた夜に、どうぞ。'));await LN.schedule({notifications:list})}catch{}}
 const open=id=>{$(id).hidden=false;if(id=='shop')shop();else if(id=='mix')vols();else if(id=='sleep')sleepUI();else{pi=0;push();clearInterval(pt);pt=setInterval(push,3500)}$(id).querySelector('[data-close]').focus()};
 const shut=()=>{$('shop').hidden=$('bell').hidden=$('mix').hidden=$('sleep').hidden=$('sos').hidden=true;clearInterval(pt)};
 $('b-shop').onclick=()=>open('shop');$('b-bell').onclick=()=>open('bell');
@@ -682,7 +685,7 @@ const ro=new ResizeObserver(resize);ro.observe(app);resize();
 startBuild();
 if(rec.loc)Snd.setLoc(rec.loc);
 {const t=today();if(rec.last!=t){const gap=rec.last?Math.round((new Date(t)-new Date(rec.last))/864e5):0;rec.days++;rec.last=t;save();const s=stock();
- if(gap)setTimeout(()=>pop(`${rec.days}日目の夜`,(gap==1?'昨夜の熾火が、まだ赤く残っていました。':'おかえりなさい。熾火から、また火をおこします。')+(s.dry?` 割った薪が${s.dry}本、乾いています。`:''),7000),900)}}
+ if(gap)setTimeout(()=>pop(tr('{0}日目の夜',rec.days),tr(gap==1?'昨夜の熾火が、まだ赤く残っていました。':'おかえりなさい。熾火から、また火をおこします。')+(s.dry?tr(' 割った薪が{0}本、乾いています。',s.dry):''),7000),900)}}
 woodNote();
 document.fonts?.load('600 30px "Klee One"','焚き火').catch(()=>{});
 save();
