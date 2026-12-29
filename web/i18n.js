@@ -94,13 +94,22 @@ const D={
 'もう何本か足してみましょう。':['Try adding a few more.','Ajoutez-en quelques autres.','Agrega algunos más.'],
 'パートナー':['your partner','le couple','la pareja'],'家事':['housework','les tâches ménagères','las tareas de la casa'],'子育て':['the kids','les enfants','los hijos'],'仕事':['work','le travail','el trabajo'],'お金':['money','l’argent','el dinero'],'親せき・近所':['family & neighbors','la famille et les voisins','la familia y los vecinos'],'疲れ':['being tired','la fatigue','el cansancio'],'スマホ・ゲーム':['phones & games','les écrans','el celular y los juegos'],'話を聞かない':['not being heard','le manque d’écoute','que no te escuchan'],
 'マシュマロ ×{0}':['Marshmallow ×{0}','Guimauve ×{0}','Malvavisco ×{0}'],
-'「{0}」の愚痴は、これで{1}回目。':['Grumble no. {1} about {0}.','Râlerie nº {1} sur ce sujet : {0}.','Queja n.º {1} sobre este tema: {0}.'],
-'似た愚痴は、これで{0}回目。':['That’s {0} grumbles like this.','Déjà {0} râleries du genre.','Ya van {0} quejas parecidas.'],
-'火が一気に燃え上がります。':['The fire roars up!','Le feu s’embrase!','¡El fuego se aviva de golpe!'],'火が強くなります。':['The fire grows.','Le feu grandit.','El fuego crece.'],
-'初めての愚痴。静かに燃えていきます。':['A new grumble. It burns quietly.','Une nouvelle râlerie. Elle brûle doucement.','Una queja nueva. Arde en silencio.'],
-'愚痴コンボ {0}':['Grumble combo {0}','Combo râleur {0}','Combo de quejas {0}'],'またですか':['That again?','Encore ça?','¿Otra vez?'],'受けとりました':['Got it','Bien reçu','Recibido'],
-' マシュマロを1つもらいました！':[' You got a marshmallow!',' Vous gagnez une guimauve!',' ¡Ganaste un malvavisco!'],
-' あと{0}回でマシュマロです。':[' {0} more for a marshmallow.',' Encore {0} pour une guimauve.',' {0} más para un malvavisco.'],
+
+
+
+
+
+
+
+'それは、怒りたくもなりますね':['Anyone would be angry','Il y a de quoi être en colère','Es normal que te enoje'],'それは、しんどいですね':['That sounds exhausting','Ça semble épuisant','Eso suena agotador'],
+'また、あったのですね':['It happened again','C’est encore arrivé','Pasó otra vez'],'ずっと、続いているのですね':['This has gone on a while','Ça dure depuis longtemps','Esto lleva mucho tiempo'],
+'火が、代わりに怒ります。':['The fire will be angry for you.','Le feu se fâche à votre place.','El fuego se enoja por ti.'],'火が、代わりに燃えます。':['The fire will burn for you.','Le feu brûle à votre place.','El fuego arde por ti.'],
+'積もった分まで、火が代わりに怒ります。':['The fire is angry for all of it.','Le feu se fâche pour tout ce qui s’est accumulé.','El fuego se enoja por todo lo acumulado.'],
+'ことばは、灰になりました':['Your words are ash now','Vos mots sont en cendres','Tus palabras ya son ceniza'],'火も、ゆっくり静まっていきます。':['The fire is slowly settling, too.','Le feu s’apaise doucement, lui aussi.','El fuego también se va calmando.'],
+'火が静まりました。今日は、ここまでにしませんか。':['The fire has settled. Shall we leave it here for today?','Le feu s’est apaisé. On s’arrête là pour aujourd’hui?','El fuego se calmó. ¿Lo dejamos aquí por hoy?'],
+'火が静まりました。今日は、ここまでにしませんか。マシュマロを1つどうぞ。':['The fire has settled. Shall we leave it here for today? Have a marshmallow.','Le feu s’est apaisé. On s’arrête là pour aujourd’hui? Voici une guimauve.','El fuego se calmó. ¿Lo dejamos aquí por hoy? Toma un malvavisco.'],
+'今日の火は、ここまでです。':['That’s all for tonight’s fire.','C’est tout pour le feu de ce soir.','Eso es todo por el fuego de hoy.'],
+'このまま眠る':['Drift off now','S’endormir ainsi','Dormir así'],'マシュマロを焼く':['Roast marshmallow','Griller une guimauve','Tostar malvavisco'],'まだ燃やす':['Burn more','Brûler encore','Quemar más'],
 '消しました':['Cleared','Effacé','Borrado'],'回数もマシュマロも星も、最初からです。':['Counts, marshmallows and stars start over.','Comptes, guimauves et étoiles repartent à zéro.','Conteos, malvaviscos y estrellas empiezan de cero.'],
 'いい一日の火です':['A fire for a good day','Le feu d’une belle journée','El fuego de un buen día'],
 'よかったことが、{0}個目の星になりました。':['Your good thing became star no. {0}.','Votre belle chose est devenue l’étoile nº {0}.','Tu buen momento es ahora la estrella n.º {0}.'],

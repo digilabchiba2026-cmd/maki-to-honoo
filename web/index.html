@@ -35,6 +35,8 @@ h1{font:600 min(20px,4.9vw)/1.2 "Klee One","Hiragino Maru Gothic ProN",serif;mar
 #c{touch-action:none}
 #pop{position:absolute;top:calc(86px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));max-width:calc(100% - 190px);padding:10px 16px;border-radius:14px;background:var(--panel);font-size:14px;opacity:0;transition:opacity .5s;pointer-events:none}
 .bright header,.bright #wtip,.bright #tip{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.9)}.bright #state,.bright #wtip,.bright #tip{color:var(--ink)}
+#p-rest{display:grid;gap:8px}#p-rest[hidden]{display:none}#r-sleep{min-height:54px}#p-rest .two:has(>[hidden]){grid-template-columns:1fr}
+#pop b{white-space:normal!important;font-size:18px;line-height:1.35;word-break:auto-phrase}
 #pop.on{opacity:1}
 html:not([lang=ja]) h1{white-space:normal;font-size:min(19px,4.7vw)}#mm{white-space:nowrap}html:not([lang=ja]) #mm{font-size:14px;padding:0 12px}html:not([lang=ja]) #pop b{white-space:normal;font-size:18px}html:not([lang=ja]) .row button{font-size:14px;overflow-wrap:break-word}html:not([lang=ja]) .row small{font-size:12px}html:not([lang=ja]) :is(nav,.two,.seg) button{font-size:15px;padding:4px 3px;line-height:1.2}html:not([lang=ja]) .gear button{font-size:15px}#pop b{display:block;font-size:20px;white-space:nowrap;line-height:1.3;color:#ffc58a}
 #wipe{min-height:44px;border:0;background:none;padding:0 6px;color:var(--dim);font-size:14px;text-decoration:underline}
@@ -86,6 +88,8 @@ nav [aria-pressed=true]{background:var(--ink);color:#2a1712;font-weight:700}
 <section class="panel" id="p-good" hidden><p>今日よかったことを1つ、火にくべませんか。<br>言葉は残さず、夜空に星が1つ増えます。</p>
 <form id="gsay" class="say"><textarea id="gwords" maxlength="60" autocomplete="off" aria-label="今日よかったこと" placeholder="小さなことで大丈夫です"></textarea><button id="gburn" data-t="くべる:星">くべる</button></form>
 <button id="skip">今日はやめておく</button></section>
+<section id="p-rest" hidden><p class="tip" id="resttip"></p>
+<button id="r-sleep" class="buy">このまま眠る</button><div class="two"><button id="r-mm">マシュマロを焼く</button><button id="r-more">まだ燃やす</button></div></section>
 <nav aria-label="モード"><button data-m="watch" aria-pressed="true">眺める</button><button data-m="feed" aria-pressed="false">くべる</button><button data-m="chop" aria-pressed="false">割る</button><button data-m="burn" aria-pressed="false">燃やす</button></nav>
 </div>
 <style>
@@ -344,7 +348,7 @@ function drawPlank(dt){
  const pop=smooth(0,.35,p.t);g.save();g.globalAlpha=pop;
  g.translate(X,mix(Y-S*.78,Y-S*.25,fly)+b*S*.07);g.rotate(Math.sin(p.t*1.4)*.025*(1-b)-.05*fly);g.scale(mix(1.08,.88,fly),mix(1.08,.88,fly));
  g.drawImage(p.c,-w/2,-h/2,w,h);g.restore();
- if(b>=1){plank=null;smoke.push({x:X,y:Y-S*.3,t:0,k:2});$('burn').disabled=false;}}
+ if(b>=1){plank=null;ashes(p);smoke.push({x:X,y:Y-S*.3,t:0,k:2});$('burn').disabled=false;}}
 
 // ---- 愚痴の種類とコンボ（文章は保存せず、種類ごとの回数だけ残す）
 const KINDS={
@@ -359,29 +363,36 @@ const KINDS={
  '話を聞かない':/聞いてない|聞かない|無視|返事|上の空|言ったのに|何度も言|忘れ/};
 const SOS=/死にた[いくか]|しにた[いく]|死のう|リスカ|自傷|手首を切|死んでしまいたい|消えたい|消えてしまいたい|いなくなりたい|自殺|生きていたくない|生きるのがつらい|生きるのが辛い/;
 const bad=s=>SOS.test(s)||Lang.sos(s);
-const NEED=3,MAXM=9,KEY='takibi2'; // NEED=マシュマロがもらえるコンボ数
-let rec={n:{},m:0,c:0,k:[],g:0,own:{},use:{},loc:0,wood:[],last:'',days:0,nt:{on:false,time:'21:00',wood:true,ember:true,away:false}},heard=[],prev=null,popT=0;
+const MAXM=9,KEY='takibi2';
+let rec={n:{},m:0,g:0,own:{},use:{},loc:0,wood:[],last:'',days:0,nt:{on:false,time:'21:00',wood:true,ember:true,away:false}},heard=[],popT=0;
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v)rec={...rec,...v}}catch{}
 const save=()=>{try{const v=JSON.stringify(rec);localStorage.setItem(KEY,v);if(self.BOOTED!==false)PL.Preferences?.set({key:KEY,value:v}).catch(()=>{})}catch{}
- $('mm').hidden=!rec.m||!!roast||good||mode=='build';$('mm').textContent=tr('マシュマロ ×{0}',rec.m)};
+ $('mm').hidden=!rec.m||!!roast||good||resting()||mode=='build';$('mm').textContent=tr('マシュマロ ×{0}',rec.m)};
 const pairs=t=>{if(!/[\u3040-\u30ff\u4e00-\u9fff]/.test(t))return new Set(t.toLowerCase().match(/[\p{L}']{4,}/gu)||[]);t=t.replace(/[\s、。！!？?ー〜…]/g,'');const o=new Set;for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));return o};
 const like=(a,b)=>{let n=0;for(const x of a)if(b.has(x))n++;return a.size+b.size?2*n/(a.size+b.size):0};
 function pop(big,small,ms=5200){const e=$('pop'),b=document.createElement('b');b.textContent=big;e.replaceChildren(b,small);e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),ms)}
 function judge(p){
- if(bad(p.text)){p.lv=0;$('sos').hidden=false;return}
+ if(bad(p.text)){p.lv=0;p.sos=true;$('sos').hidden=false;return}
  const ks=[...new Set([...Object.keys(KINDS).filter(k=>KINDS[k].test(p.text)),...Lang.kinds(p.text)])],w=pairs(p.text);
  // これまでの似た愚痴の数：種類の回数と、今回開いてからの文の近さの多いほう
  const near=heard.filter(h=>like(h,w)>=.4).length,past=Math.max(near,0,...ks.map(k=>rec.n[k]||0));
- const share=rec.k.filter(k=>ks.includes(k)),same=share.length>0||(prev&&like(prev,w)>=.4);
- rec.c=same&&rec.c?rec.c+1:1;rec.k=share.length?share:ks;
- ks.forEach(k=>rec.n[k]=(rec.n[k]||0)+1);heard.push(w);if(heard.length>200)heard.shift();prev=w;
- p.lv=clamp([0,.25,.4,.55,.7][Math.min(4,past>=10?4:past>=5?3:past>=2?2:past)]+(rec.c-1)*.08,0,1);
- boost=Math.max(boost,p.lv*.85);
- const name=rec.k.length?tr('「{0}」の愚痴は、これで{1}回目。',tr(rec.k[0]),past+1):tr('似た愚痴は、これで{0}回目。',past+1),sp=Lang.lang=='ja'?'':' ',win=rec.c>=NEED&&rec.m<MAXM;if(win)rec.m++;
- const talk=past?name+sp+tr(p.lv>.6?'火が一気に燃え上がります。':'火が強くなります。'):tr('初めての愚痴。静かに燃えていきます。');
- pop(rec.c>1?tr('愚痴コンボ {0}',rec.c):tr(past?'またですか':'受けとりました'),talk+(win?tr(' マシュマロを1つもらいました！'):rec.c>1&&rec.c<NEED?tr(' あと{0}回でマシュマロです。',NEED-rec.c):''));
- if(win)Snd.chime();save()}
-$('wipe').onclick=()=>{Object.assign(rec,{n:{},m:0,c:0,k:[],g:0});rise=null;heard=[];prev=null;save();pop(tr('消しました'),tr('回数もマシュマロも星も、最初からです。'))};
+ ks.forEach(k=>rec.n[k]=(rec.n[k]||0)+1);heard.push(w);if(heard.length>200)heard.shift();
+ // 炎は、その人の代わりに怒る。積もった愚痴ほど大きく燃えるが、数やごほうびでは煽らない
+ p.lv=past>=10?.82:past>=5?.75:past>=2?.67:past?.60:.52;boost=Math.max(boost,p.lv*.85);
+ const tired=ks.length==1&&ks[0]=='疲れ';
+ pop(tr(past>=5?'ずっと、続いているのですね':past?'また、あったのですね':tired?'それは、しんどいですね':'それは、怒りたくもなりますね'),tr(past>=5?'積もった分まで、火が代わりに怒ります。':tired?'火が、代わりに燃えます。':'火が、代わりに怒ります。'),7000);save()}
+// ---- 静まるとき：札が灰になると、炎もゆっくり落ちて熾火になり、「ここまで」を差し出す
+let hush=null;const HUSH=24,resting=()=>!!hush?.done&&!roast&&!good&&!plank;
+function ashes(p){if(p.sos)return;if(p.good){hush={t:HUSH,done:true,end:true};panels();return}
+ hush={t:0,done:false};PL.Night?.keepAwake({on:true}).catch(()=>{});pop(tr('ことばは、灰になりました'),tr('火も、ゆっくり静まっていきます。'),7000)}
+function calmDown(dt){if(!hush)return;if(hush.t<300&&hush.t+dt>=300&&mode!='watch'&&!slp)PL.Night?.keepAwake({on:false}).catch(()=>{});hush.t+=dt;ember=Math.max(ember,.5*smooth(0,1,hush.t/HUSH));
+ // 続きを書いている間は、声をかけない
+ if(!hush.done&&hush.t>HUSH&&heat<.2&&mode!='build'&&!$('words').value&&document.activeElement!=$('words')&&document.querySelectorAll('.sheet:not([hidden])').length==0){hush.done=true;if(rec.md!=today()&&rec.m<MAXM){rec.md=today();rec.m++;hush.gift=true;Snd.chime()}panels()}}
+function restUI(){$('resttip').textContent=tr(hush.end?'今日の火は、ここまでです。':hush.gift?'火が静まりました。今日は、ここまでにしませんか。マシュマロを1つどうぞ。':'火が静まりました。今日は、ここまでにしませんか。');$('r-mm').hidden=!rec.m||!!hush.end}
+$('r-sleep').onclick=()=>{if(rec.slp.seen)goSleep();else open('sleep')};
+$('r-mm').onclick=()=>$('mm').onclick();
+$('r-more').onclick=()=>{hush=null;setMode('burn');$('words').focus()};
+$('wipe').onclick=()=>{Object.assign(rec,{n:{},m:0,g:0});rise=null;heard=[];save();pop(tr('消しました'),tr('回数もマシュマロも星も、最初からです。'))};
 
 // ---- 今日よかったこと → 夜空の星（個数だけ残す）
 const starAt=i=>{const q=seed(i*7919+311);q();q();return[W*(.05+.9*q()),12+(Y*.27)*q()]};
@@ -392,15 +403,15 @@ function stars(dt){
  if(rise){rise.t+=dt/3.2;const u=smooth(0,1,rise.t),[x,y]=starAt(n||1);star(mix(X,x,u*u),mix(Y-S*.3,y,u),mix(5,2.6,u),1);if(rise.t>=1)rise=null}}
 function cheer(p){
  if(bad(p.text))return judge(p);
- p.lv=.35;boost=Math.max(boost,.2);rec.g=(rec.g||0)+1;rise={t:0};Snd.chime();save();
+ p.lv=.35;boost=Math.max(boost,.12);rec.g=(rec.g||0)+1;rise={t:0};Snd.chime();save();
  pop(tr('いい一日の火です'),tr('よかったことが、{0}個目の星になりました。',rec.g),6500)}
 $('gsay').onsubmit=e=>{e.preventDefault();const t=$('gwords').value.trim();if(!t||plank)return;plank=makePlank(t);plank.good=true;$('gwords').value='';$('gwords').blur();$('burn').disabled=true;good=false;panels()};
-$('skip').onclick=()=>{good=false;$('gwords').value='';panels()};
+$('skip').onclick=()=>{good=false;if(hush)hush.end=true;$('gwords').value='';panels()};
 
 // ---- マシュマロ焼き
 const side=t=>t<.25?0:t<.5?1:t<.88?2:t<1.12?3:4;
-function panels(){for(const k of['watch','feed','burn','chop','build'])$('p-'+k).hidden=!!roast||good||k!=mode;$('p-roast').hidden=!roast;$('p-good').hidden=!good;document.querySelector('nav').hidden=!!roast||good||mode=='build';save()}
-$('mm').onclick=()=>{if(!rec.m||roast)return;rec.m--;if(mode!='burn')setMode('burn');roast={x:X+S*.36,y:Y-S*.42,a:0,b:0,f:1,on:0};$('rtip').textContent=tr('指で動かして、火のそばへ。');panels()};
+function panels(){const z=resting();for(const k of['watch','feed','burn','chop','build'])$('p-'+k).hidden=!!roast||good||z||k!=mode;$('p-rest').hidden=!z;if(z)restUI();$('p-roast').hidden=!roast;$('p-good').hidden=!good;document.querySelector('nav').hidden=!!roast||good||z||mode=='build';save()}
+$('mm').onclick=()=>{if(!rec.m||roast)return;rec.m--;if(mode!='burn'){const q=hush;setMode('burn');hush=q}roast={x:X+S*.36,y:Y-S*.42,a:0,b:0,f:1,on:0};$('rtip').textContent=tr('指で動かして、火のそばへ。');panels()};
 $('flip').onclick=()=>{if(roast){[roast.a,roast.b]=[roast.b,roast.a];roast.f=0}};
 $('back').onclick=()=>{if(!roast)return;if(Math.max(roast.a,roast.b)<.08)rec.m++;roast=null;panels()};
 $('eat').onclick=()=>{if(!roast)return;const a=side(roast.a),b=side(roast.b),hi=Math.max(a,b),lo=Math.min(a,b);roast=null;good=true;panels();
@@ -534,8 +545,9 @@ function step(dt){
  const top=piles[0],S0=top?top.s:0;let goal=0;
  if(!bl&&S0>.004){goal=clamp(S0+.35*piles.slice(1).reduce((a,c)=>a+c.s,0),0,1);if(hold)goal=Math.max(goal,.66*top.coh*smooth(.12,.8,top.al));goal=Math.max(goal,(.062+S0*.5)*clamp((Math.max(...top.ls.map(l=>l.life))-.14)/.18))}
  const gr=smooth(.06,.52,heat),grow=mix(.15,1,gr);flames=piles.filter(c=>c.s>.004).slice(0,3).map(c=>[c.x,grow*(piles.filter(q=>q.s>.004).length>1?mix(.45,.72,c.s/S0)*c.w/built.wid:1),mix(.45,1,c.s/S0),Math.max(gr,heat>.5?1:0)]);if(bl||!flames.length)flames=[[0,1,0]];else{fireB+=(clamp(top.h*.55,0,.16)-fireB)*Math.min(1,dt*.8);fireX+=(piles.reduce((a,c)=>a+c.x*c.s,0)/piles.reduce((a,c)=>a+c.s,1e-6)-fireX)*Math.min(1,dt*1.6)}
- if(slp)goal=mix(Math.min(goal,.62),0,smooth(.12,.55,slp.u));
- goal+=boost*(S0>.02?1:.25);boost=Math.max(0,boost-dt*.07);
+ if(slp)goal=mix(Math.min(goal,slp.low?.07:.62),0,smooth(.12,.55,slp.u));
+ calmDown(dt);if(hush&&(!plank||plank.good))goal=mix(goal,Math.min(goal,plank?.42:roast?.36:.07),smooth(0,1,hush.t/(HUSH*.8)));
+ goal+=boost*(S0>.02?1:.4);boost=Math.max(0,boost-dt*.07);
  heat+=(goal-heat)*dt*(goal>heat?.55+boost*2:goal<.02?1.2:.3);
  ember=Math.max(slp?(rec.slp.keep?.34:.16*(1-slp.u)):logs.some(isEmber)?.40:.16,ember+(heat>ember?(heat-ember)*dt*.5:-dt/170));
  gust=Math.max(0,gust-dt*.55);flare=Math.max(0,flare-dt*.7);
@@ -583,7 +595,7 @@ function loop(now){
 $('woods').innerHTML=Object.entries(WOOD).filter(([k])=>k!='wet').map(([k,w])=>`<button data-w="${k}" id="w-${k}">${tr(w.name)}<small>${w.note&&tr(w.note)}</small></button>`).join('')+'<button id="fturn">'+tr('向き')+'<small>'+tr('選んだ薪')+'</small></button><button id="blow">'+tr('息を吹く')+'<small>'+tr('強める')+'</small></button>';
 $('woods').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='blow'){gust=1;spark(14);Snd.blow()}else if(b.dataset.w=='split')useWood();else if(b.id=='fturn')turnLog();else{const l=addLog(b.dataset.w,feedPose());if(l){sel=l;selT=T+4}}};
 document.querySelector('nav').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
-function setMode(m,keep){mode=m;PL.Night?.keepAwake({on:m=='watch'}).catch(()=>{});sel=null;drag=null;
+function setMode(m,keep){if(m!='watch')hush=null;mode=m;PL.Night?.keepAwake({on:m=='watch'}).catch(()=>{});sel=null;drag=null;
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.m==m);
  panels();
  if(!keep&&m!='feed'&&m!='build'&&!logs.some(isEmber))while(logs.length<3)addLog('cedar',{lit:.3,...feedPose()})};
@@ -642,7 +654,8 @@ function sleepUI(){for(const[id,k]of[['s-min','min'],['s-rot','rot'],['s-keep','
 const wake=async()=>{if(PL.Night)return PL.Night.keepAwake({on:true}).catch(()=>{});try{lock=await navigator.wakeLock?.request('screen')}catch{}};
 const unwake=()=>{lock?.release?.();lock=null;PL.Night?.keepAwake({on:mode=='watch'&&!slp}).catch(()=>{})};
 $('b-sleep').onclick=()=>open('sleep');
-$('s-go').onclick=()=>{shut();setMode('watch');slp={from:Date.now(),ms:rec.slp.min*6e4,u:0,done:false};setSound(rec.slp.snd);Snd.night(1,1);wake();$('night').hidden=false;$('pop').classList.remove('on');turnScreen(rec.slp.rot);resize();nightTouch()};
+const goSleep=()=>{shut();const low=!!hush;setMode('watch');hush=null;rec.slp.seen=1;panels();slp={low,from:Date.now(),ms:rec.slp.min*6e4,u:0,done:false};setSound(rec.slp.snd);Snd.night(1,1);wake();$('night').hidden=false;$('pop').classList.remove('on');turnScreen(rec.slp.rot);resize();nightTouch()};
+$('s-go').onclick=goSleep;
 function nightTouch(){if(slp.done)$('nleft').textContent=tr(rec.slp.keep?'熾火が、しずかに残っています。':'火は、しずかに眠りました。');$('nui').classList.add('on');clearTimeout(nt);nt=setTimeout(()=>$('nui').classList.remove('on'),4500)}
 function nightTick(now){const s=slp;s.u=clamp((Date.now()-s.from)/s.ms);
  if(!s.done){const m=Math.ceil(s.ms*(1-s.u)/6e4);$('nleft').textContent=tr(rec.slp.keep?'あと{0}分で音が消え、熾火だけが残ります':'あと{0}分で、火がしずかに消えます',m);$('dark').style.opacity=rec.slp.keep?.22*smooth(.4,1,s.u):.25*smooth(0,.12,s.u)+.75*smooth(.3,1,s.u);
