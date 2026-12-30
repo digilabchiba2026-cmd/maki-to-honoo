@@ -8,7 +8,7 @@ Spanish (Mexico) に入れます。米国のApp Storeをスペイン語で使う
 | サブタイトル | Quema el estrés en la fogata |
 | サポートURL | https://digilabchiba2026-cmd.github.io/maki-to-honoo/es/support.html |
 | プライバシーポリシーURL | https://digilabchiba2026-cmd.github.io/maki-to-honoo/es/privacy.html |
-| スクリーンショット | `screenshot-es-1.png` 〜 `-5.png` |
+| スクリーンショット | `es-1.png` 〜 `es-5.png` |
 
 ## 説明文
 
@@ -18,8 +18,9 @@ Arma la leña, enciende el fuego y échale las palabras que te guardaste. Una ap
 
 ■ Quemar una queja
 ・Escribe una queja: se graba en una tabla de madera y arde hasta volverse ceniza
-・Las quejas parecidas hacen un combo. El fuego crece y ganas un malvavisco para tostar
-・Después, dale al fuego algo bueno de tu día y suma una estrella al cielo
+・Las llamas crecen y se enojan por ti
+・Cuando la tabla se vuelve ceniza, el fuego se calma poco a poco hasta quedar en brasas
+・Quédate dormido ahí mismo o tuesta un malvavisco. Quema algo bueno de tu día y aparece una estrella en el cielo
 ・Lo que escribes nunca se guarda ni se envía
 
 ■ Armar y avivar el fuego
@@ -65,5 +66,5 @@ hoguera,relajación,dormir,desahogo,ambiente,chimenea,calma,noche,campamento,asm
 ## このバージョンの最新情報
 
 ```text
-Ahora en español, inglés y francés. El cielo sigue la hora de tu región en Norteamérica.
+Ahora el fuego se enoja por ti y luego se calma poco a poco. Cuando queden las brasas, puedes dormirte ahí mismo. Ya no hay combos de quejas.
 ```

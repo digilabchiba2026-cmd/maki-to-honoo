@@ -8,7 +8,7 @@ English (U.S.) と English (Canada) の両方に、同じものを入れます�
 | サブタイトル | Burn stress by the campfire |
 | サポートURL | https://digilabchiba2026-cmd.github.io/maki-to-honoo/en/support.html |
 | プライバシーポリシーURL | https://digilabchiba2026-cmd.github.io/maki-to-honoo/en/privacy.html |
-| スクリーンショット | `screenshot-en-1.png` 〜 `-5.png` |
+| スクリーンショット | `en-1.png` 〜 `en-5.png` |
 
 ## 説明文
 
@@ -18,8 +18,9 @@ Stack the wood, light the fire, and feed it the words you’ve been holding in. 
 
 ■ Burn a grumble
 ・Write a grumble and it’s carved on a wooden board, then burned to ash
-・Similar grumbles in a row make a combo. The fire grows and you earn a marshmallow to roast
-・Afterward, give the fire one good thing from your day and add a star to the sky
+・The flames leap up and get angry for you
+・As the board turns to ash, the fire slowly settles into embers
+・Drift off right there, or roast a marshmallow. Burn one good thing from your day and a star joins the sky
 ・What you write is never saved or sent
 
 ■ Build and feed the fire
@@ -65,5 +66,5 @@ bonfire,relax,sleep,vent,ambience,crackling,calm,night,camping,asmr,fireplace,mo
 ## このバージョンの最新情報
 
 ```text
-Now in English, French and Spanish. The sky follows your part of North America.
+The fire now gets angry for you, then slowly settles into embers. When it’s calm, you can drift off right there. Grumble combos are gone.
 ```

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>薪と炎と愚痴の夜</title>
-<meta name="claude:search" content="夜のキャンプ場で焚き火を楽しむスマホ向けのアプリ。流体計算で揺れる炎を眺め、薪を自分で組み、組み方で変わる燃え方を楽しみ、薪をくべ、薪を割り、書いた愚痴を木札にして燃やせる。愚痴コンボでマシュマロを焼き、よかったことは星になる。森・湖畔・雪原の3つの場所、道具の売り場、通知の設定画面、寝落ち用のおやすみモードがある。横画面でも使える。焚き火シミュレーター、campfire、癒し。">
+<meta name="claude:search" content="夜のキャンプ場で焚き火を楽しむスマホ向けのアプリ。薪を組んで火をつけ、愚痴を木札にして燃やすと、炎が代わりに怒り、灰になるとゆっくり静まって熾火になる。薪割り、マシュマロ、おやすみモードつき。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
@@ -350,7 +350,7 @@ function drawPlank(dt){
  g.drawImage(p.c,-w/2,-h/2,w,h);g.restore();
  if(b>=1){plank=null;ashes(p);smoke.push({x:X,y:Y-S*.3,t:0,k:2});$('burn').disabled=false;}}
 
-// ---- 愚痴の種類とコンボ（文章は保存せず、種類ごとの回数だけ残す）
+// ---- 愚痴の種類（文章は保存せず、種類ごとの回数だけ残す）
 const KINDS={
  'パートナー':/旦那|だんな|ダンナ|夫|主人|妻|嫁|彼氏|彼女|パートナー/,
  '家事':/家事|洗濯|靴下|くつ下|皿|食器|料理|ご飯|ごはん|夕飯|弁当|掃除|片付|片づ|ゴミ|ごみ|トイレ|風呂|脱ぎ|裏返|買い物|献立/,

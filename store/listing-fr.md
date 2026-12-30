@@ -8,7 +8,7 @@ French (Canada) に入れます。
 | サブタイトル | Un feu pour brûler vos soucis |
 | サポートURL | https://digilabchiba2026-cmd.github.io/maki-to-honoo/fr/support.html |
 | プライバシーポリシーURL | https://digilabchiba2026-cmd.github.io/maki-to-honoo/fr/privacy.html |
-| スクリーンショット | `screenshot-fr-1.png` 〜 `-5.png` |
+| スクリーンショット | `fr-1.png` 〜 `fr-5.png` |
 
 ## 説明文
 
@@ -18,8 +18,9 @@ Empilez le bois, allumez le feu et jetez-y les mots que vous gardiez pour vous. 
 
 ■ Brûler une râlerie
 ・Écrivez une râlerie : elle est gravée sur une planche, puis réduite en cendres
-・Des râleries semblables font un combo. Le feu grandit et vous gagnez une guimauve à griller
-・Ensuite, offrez au feu une belle chose de votre journée et ajoutez une étoile au ciel
+・Les flammes montent et se fâchent à votre place
+・Quand la planche devient cendre, le feu s’apaise doucement et se change en braises
+・Endormez-vous ainsi ou grillez une guimauve. Brûlez une belle chose de votre journée et une étoile s’ajoute au ciel
 ・Vos mots ne sont jamais enregistrés ni envoyés
 
 ■ Monter et nourrir le feu
@@ -65,5 +66,5 @@ foyer,détente,sommeil,stress,relaxation,crépitement,calme,nuit,camping,asmr,ch
 ## このバージョンの最新情報
 
 ```text
-Maintenant en français, en anglais et en espagnol. Le ciel suit votre région d’Amérique du Nord.
+Le feu se fâche maintenant à votre place, puis s’apaise doucement. Quand il ne reste que les braises, endormez-vous ainsi. Les combos de râleries disparaissent.
 ```
